@@ -1,0 +1,167 @@
+package com.focuslock.app.ui
+
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.focuslock.app.lockdown.SessionManager
+import com.focuslock.app.lockdown.Store
+import com.focuslock.app.service.LockdownService
+import kotlinx.coroutines.delay
+
+/**
+ * The full-lockdown screen. Opaque black, FLAG_SECURE, shown over the
+ * keyguard, immersive. It consumes Back itself and swallows every other
+ * touch/key through the shield service — it displays the countdown and
+ * nothing else. There is intentionally no stop control anywhere in here.
+ */
+class LockActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Store.markLockScreenSeen()
+        Store.lockScreenVisible.value = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        window.addFlags(
+            android.view.WindowManager.LayoutParams.FLAG_SECURE or
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        )
+        // NOTE: do NOT touch window.insetsController here — before the decor
+        // view is installed, PhoneWindow.getInsetsController() NPEs inside
+        // the framework (this was the "keeps stopping" crash). System bars
+        // are hidden from the Compose side instead (see LockCountdown).
+        // Back must not close the lockdown screen.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { /* swallowed on purpose */ }
+        })
+
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                LockCountdown(
+                    onExpired = { finish() }
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Store.lockScreenVisible.value = true
+        Store.markLockScreenSeen()
+    }
+
+    override fun onPause() {
+        Store.lockScreenVisible.value = false
+        super.onPause()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun LockCountdown(onExpired: () -> Unit) {
+    var remaining by remember { mutableLongStateOf(0L) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // Hide system bars from the Compose side, once the view is attached and
+    // the insets controller exists. runCatching: the lock screen must never
+    // crash — a dead lock screen means a dead lockdown.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        runCatching {
+            view.windowInsetsController?.let { c ->
+                c.hide(android.view.WindowInsets.Type.systemBars())
+                c.systemBarsBehavior =
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val session = Store.session.value
+            if (session == null) {
+                onExpired()
+                return@LaunchedEffect
+            }
+            remaining = Store.remainingMs(session)
+            if (remaining <= 0L) {
+                // The service/alarm will release it; keep the screen alive
+                // for that final beat rather than flashing home.
+                SessionManager.ensureEngaged(context)
+                onExpired()
+                return@LaunchedEffect
+            }
+            delay(500)
+        }
+    }
+
+    // Consume every tap on this surface: even if the accessibility overlay is
+    // missing, a finger on the lockdown screen does nothing at all.
+    val swallow = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(Color(0xFF3B1470), Color(0xFF0A0614), Color.Black)
+                )
+            )
+            .clickable(
+                interactionSource = swallow,
+                indication = null
+            ) { /* swallowed on purpose */ },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = LockdownService.formatDuration(remaining),
+                color = Color.White,
+                fontSize = 72.sp,
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "FocusLock",
+                color = Color(0xFF9E9E9E),
+                fontSize = 18.sp,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+            Text(
+                text = "Emergency calls only · your 5 numbers\nThe timer is the only way out.",
+                color = Color(0xFF616161),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 24.dp)
+            )
+        }
+    }
+}
