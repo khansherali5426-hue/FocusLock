@@ -30,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focuslock.app.R
 import com.focuslock.app.lockdown.Store
 import com.focuslock.app.service.LockdownService
 import kotlinx.coroutines.delay
@@ -62,7 +64,7 @@ fun TimerPresetsRow(selectedMs: Long, onSelect: (Long) -> Unit, onCustom: () -> 
             presets.forEach { (label, ms) ->
                 TimerPill(label, ms == selectedMs) { onSelect(ms) }
             }
-            TimerPill("Custom", customSelected, onCustom)
+            TimerPill(stringResource(R.string.timer_chip_custom), customSelected, onCustom)
         }
     }
 }
@@ -99,38 +101,39 @@ fun CustomTimerDialog(onDone: (Long) -> Unit, onDismiss: () -> Unit) {
     var minutes by remember { mutableStateOf("30") }
     var seconds by remember { mutableStateOf("0") }
     var error by remember { mutableStateOf<String?>(null) }
+    val errPositive = stringResource(R.string.timer_error_positive)
+    val errMax = stringResource(R.string.timer_error_max)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Custom timer") },
+        title = { Text(stringResource(R.string.timer_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = hours,
                         onValueChange = { v -> hours = v.filter { it.isDigit() }.take(3); error = null },
-                        label = { Text("Hours") },
+                        label = { Text(stringResource(R.string.timer_hours)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = minutes,
                         onValueChange = { v -> minutes = v.filter { it.isDigit() }.take(3); error = null },
-                        label = { Text("Mins") },
+                        label = { Text(stringResource(R.string.timer_mins)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = seconds,
                         onValueChange = { v -> seconds = v.filter { it.isDigit() }.take(2); error = null },
-                        label = { Text("Secs") },
+                        label = { Text(stringResource(R.string.timer_seconds)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Text(
-                    "Any duration you want — e.g. 0h 1m for a quick test, " +
-                        "or 5h 30m. Minutes can go above 59.",
+                    stringResource(R.string.timer_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -150,14 +153,13 @@ fun CustomTimerDialog(onDone: (Long) -> Unit, onDismiss: () -> Unit) {
                 val s = (seconds.toIntOrNull() ?: 0).coerceIn(0, 59)
                 val totalSec = h * 3600L + m * 60L + s
                 when {
-                    totalSec <= 0L -> error = "Set at least 1 second."
-                    totalSec > 7L * 24 * 3600 ->
-                        error = "Maximum 7 days. Use hours, not weeks."
+                    totalSec <= 0L -> error = errPositive
+                    totalSec > 7L * 24 * 3600 -> error = errMax
                     else -> onDone(totalSec * 1000L)
                 }
-            }) { Text("Set") }
+            }) { Text(stringResource(R.string.timer_set)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
     )
 }
 

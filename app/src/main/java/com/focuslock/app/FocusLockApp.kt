@@ -20,6 +20,10 @@ class FocusLockApp : Application() {
 
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(com.focuslock.app.lockdown.LocaleHelper.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this

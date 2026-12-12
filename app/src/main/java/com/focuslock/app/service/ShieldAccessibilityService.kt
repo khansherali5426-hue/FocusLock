@@ -320,9 +320,10 @@ class ShieldAccessibilityService : AccessibilityService() {
     /** Opaque full-screen cover over a blocked app: seen and touched by no one. */
     private fun showCover(session: com.focuslock.app.lockdown.Session, pkg: String) {
         val remaining = Store.remainingMs(session)
-        val label = "App blocked\n$pkg\n\n" +
-            "${LockdownService.formatDuration(remaining)} left\n" +
-            "It unlocks when the timer ends."
+        val label = getString(
+            com.focuslock.app.R.string.cover_fmt, pkg,
+            LockdownService.formatDuration(remaining)
+        )
         // Persisted detection evidence (rate-limited: showCover polls fast).
         val nowT = System.currentTimeMillis()
         if (pkg != lastMarkPkg || nowT - lastMarkAt > 4000L) {

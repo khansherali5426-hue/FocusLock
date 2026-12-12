@@ -59,6 +59,7 @@ object Store {
     private const val KEY_LOCK_SEEN = "lock_seen_at"
     private const val KEY_LAST_BLOCKED_AT = "last_blocked_at"
     private const val KEY_LAST_BLOCKED_PKG = "last_blocked_pkg"
+    private const val KEY_UI_LANGUAGE = "ui_language"
 
     private const val MAX_HISTORY = 20
 
@@ -78,6 +79,7 @@ object Store {
         lockScreenSeenAt.value = prefs.getLong(KEY_LOCK_SEEN, 0L)
         lastBlockedAt.value = prefs.getLong(KEY_LAST_BLOCKED_AT, 0L)
         lastBlockedPkg.value = prefs.getString(KEY_LAST_BLOCKED_PKG, "") ?: ""
+        uiLanguage.value = prefs.getString(KEY_UI_LANGUAGE, "system") ?: "system"
     }
 
     // ---------------------------------------------------------------- state
@@ -113,6 +115,9 @@ object Store {
     val lastBlockedAt = MutableStateFlow(0L)
     val lastBlockedPkg = MutableStateFlow("")
 
+    /** In-app language choice: "system" or a BCP-47 code like "hi", "es". */
+    val uiLanguage = MutableStateFlow("system")
+
     fun markShieldSeen() {
         val t = System.currentTimeMillis()
         shieldSeenAt.value = t
@@ -133,6 +138,11 @@ object Store {
             .putLong(KEY_LAST_BLOCKED_AT, t)
             .putString(KEY_LAST_BLOCKED_PKG, pkg)
             .apply()
+    }
+
+    fun saveLanguage(code: String) {
+        prefs.edit().putString(KEY_UI_LANGUAGE, code).apply()
+        uiLanguage.value = code
     }
 
     // -------------------------------------------------------------- writes

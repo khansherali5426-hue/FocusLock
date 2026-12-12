@@ -43,19 +43,17 @@ object SessionManager {
      * message when the preconditions are not met.
      */
     fun start(context: Context, mode: Mode, durationMs: Long, blockedPackages: Set<String>): String? {
-        if (Store.session.value != null) return "A session is already running."
-        if (durationMs <= 0) return "Pick a timer longer than zero."
+        if (Store.session.value != null) return context.getString(R.string.err_session_running)
+        if (durationMs <= 0) return context.getString(R.string.err_duration_zero)
         if (mode == Mode.FULL && !whitelistReady()) {
-            return "Add at least $MIN_WHITELIST emergency numbers first."
+            return context.getString(R.string.err_whitelist_min, MIN_WHITELIST)
         }
         // "Enabled" in Accessibility settings is not enough: after an app
         // update the system keeps the toggle on but never (re)starts the
         // service. Without it the touch overlay and key filter do not exist,
         // so refuse to start rather than pretend to lock.
         if (!isShieldAlive(context)) {
-            return "Shield service is not running.\n\n" +
-                "Open Settings → Shield, turn FocusLock OFF then ON again " +
-                "(an app update stops it), then start the session."
+            return context.getString(R.string.err_shield_dead)
         }
 
         val nowWall = System.currentTimeMillis()

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.focuslock.app.lockdown.Mode
 import com.focuslock.app.lockdown.SessionManager
 import com.focuslock.app.lockdown.Store
+import com.focuslock.app.R
 import com.focuslock.app.service.LockdownService
 import kotlinx.coroutines.delay
 
@@ -182,7 +184,7 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
             ) {
                 if (idle) {
                     Text(
-                        "FOCUS TIMER",
+                        stringResource(R.string.home_focus_timer),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         letterSpacing = 3.sp
@@ -209,15 +211,15 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
                     )
                 } else {
                     Text(
-                        if (session?.mode == Mode.FULL) "LOCKDOWN ACTIVE"
-                        else "APP BLOCK ACTIVE",
+                        if (session?.mode == Mode.FULL) stringResource(R.string.active_full)
+                        else stringResource(R.string.active_block),
                         style = MaterialTheme.typography.labelLarge,
                         color = LOCKED_TEXT,
                         letterSpacing = 3.sp
                     )
                     SessionCountdownText()
                     Text(
-                        "No stop button. It ends when the timer ends.",
+                        stringResource(R.string.active_no_stop),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -234,7 +236,7 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
                 RoundModeButton(
                     modifier = Modifier.weight(1f),
                     light = PHONE_LIGHT, mid = PHONE_MID, dark = PHONE_DARK,
-                    label = "PHONE\nLOCK",
+                    label = stringResource(R.string.btn_phone_lock),
                     glyph = Glyph.PHONE,
                     ready = fullReady,
                     active = session?.mode == Mode.FULL,
@@ -243,7 +245,7 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
                 RoundModeButton(
                     modifier = Modifier.weight(1f),
                     light = APP_LIGHT, mid = APP_MID, dark = APP_DARK,
-                    label = "APP\nLOCK",
+                    label = stringResource(R.string.btn_app_lock),
                     glyph = Glyph.APPS,
                     ready = appReady,
                     active = session?.mode == Mode.APPBLOCK,
@@ -254,11 +256,12 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
             Spacer(Modifier.height(16.dp))
             Text(
                 when {
-                    !idle -> "Phone is locked"
-                    !shieldOk -> "Turn on the Shield in Settings → Permissions"
-                    !shieldAlive -> "Shield is enabled but not running — " +
-                        "toggle it OFF/ON in Settings → Permissions"
-                    else -> "Left locks the whole phone · Right opens App Lock"
+                    !idle -> stringResource(R.string.home_hint_locked)
+                    !shieldOk -> stringResource(R.string.home_hint_shield_off)
+                    !shieldAlive -> stringResource(
+                        R.string.home_hint_shield_not_running
+                    )
+                    else -> stringResource(R.string.home_hint_ready)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (idle && (!shieldOk || !shieldAlive))
@@ -277,19 +280,21 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
             onDismissRequest = { message = null },
             title = { Text("Focus") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) } }
         )
     }
 
     if (confirmFull) {
         AlertDialog(
             onDismissRequest = { confirmFull = false },
-            title = { Text("Start full lockdown?") },
+            title = { Text(stringResource(R.string.home_confirm_title)) },
             text = {
                 Text(
-                    "Phone locked for ${LockdownService.formatDuration(timerMs)}. " +
-                        "${whitelist.size} whitelisted numbers can call in. " +
-                        "Touch, buttons and apps will be dead until the timer ends."
+                    stringResource(
+                        R.string.home_confirm_body,
+                        LockdownService.formatDuration(timerMs),
+                        whitelist.size
+                    )
                 )
             },
             confirmButton = {
@@ -297,10 +302,10 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
                     confirmFull = false
                     SessionManager.start(context, Mode.FULL, timerMs, emptySet())
                         ?.let { message = it }
-                }) { Text("Start") }
+                }) { Text(stringResource(R.string.dialog_start)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmFull = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmFull = false }) { Text(stringResource(android.R.string.cancel)) }
             }
         )
     }
@@ -324,18 +329,18 @@ private fun StatusLine(
     numbersOk: Boolean
 ) {
     val text = when {
-        !shieldOk -> "Shield off — turn it on in Settings → Permissions"
-        !shieldAlive -> "Shield not running — toggle it OFF/ON in Settings"
-        !numbersOk && !phoneStateOk ->
-            "Add ${SessionManager.requiredWhitelistSize} numbers + grant call detection " +
-                "(Settings) for Phone Lock · App Lock is ready now"
-        !numbersOk ->
-            "Add ${SessionManager.requiredWhitelistSize} numbers in Settings for Phone Lock · " +
-                "App Lock is ready now"
-        !phoneStateOk ->
-            "Grant call detection in Settings for Phone Lock · App Lock is ready now"
-        else -> "Left button locks the phone · Right button opens App Lock\n" +
-            "No stop button — the timer is the only way out."
+        !shieldOk -> stringResource(R.string.home_status_shield_off)
+        !shieldAlive -> stringResource(R.string.home_status_shield_not_running)
+        !numbersOk && !phoneStateOk -> stringResource(
+            R.string.home_status_numbers_and_call,
+            SessionManager.requiredWhitelistSize
+        )
+        !numbersOk -> stringResource(
+            R.string.home_status_numbers_only,
+            SessionManager.requiredWhitelistSize
+        )
+        !phoneStateOk -> stringResource(R.string.home_status_call_only)
+        else -> stringResource(R.string.home_status_ready)
     }
     val error = !shieldOk || !shieldAlive
     Text(
@@ -500,7 +505,7 @@ private fun RoundModeButton(
             )
             if (active) {
                 Text(
-                    "LOCKED",
+                    stringResource(R.string.btn_locked),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                     letterSpacing = 3.sp

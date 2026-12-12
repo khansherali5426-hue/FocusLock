@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.focuslock.app.lockdown.Mode
 import com.focuslock.app.lockdown.SessionManager
 import com.focuslock.app.lockdown.Store
+import com.focuslock.app.R
 import com.focuslock.app.service.LockdownService
 import kotlinx.coroutines.delay
 
@@ -113,7 +115,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(0.dp))
             Text(
-                "  App Block",
+                stringResource(R.string.appblock_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -138,16 +140,16 @@ fun AppBlockScreen(onBack: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            if (session?.mode == Mode.FULL) "FULL LOCKDOWN RUNNING"
-                            else "APP BLOCK ACTIVE",
+                            if (session?.mode == Mode.FULL)
+                                stringResource(R.string.appblock_running_full)
+                            else stringResource(R.string.active_block),
                             style = MaterialTheme.typography.labelLarge,
                             color = Color(0xFFFFA726),
                             letterSpacing = 2.sp
                         )
                         SessionCountdownText()
                         Text(
-                            "Apps stay hidden until the timer ends. " +
-                                "No stop button.",
+                            stringResource(R.string.appblock_running_note),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -165,22 +167,21 @@ fun AppBlockScreen(onBack: () -> Unit) {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    "Apps to hide",
+                                    stringResource(R.string.appblock_choose_title),
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    "${blocked.size} selected · Focus hides itself too",
+                                    stringResource(R.string.appblock_selected_count, blocked.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Button(onClick = { pickerOpen = true }) { Text("Choose apps") }
+                            Button(onClick = { pickerOpen = true }) { Text(stringResource(R.string.appblock_choose_apps)) }
                         }
                         Spacer(Modifier.height(10.dp))
                         if (blocked.isEmpty()) {
                             Text(
-                                "No apps selected yet. Tap Choose apps — " +
-                                    "the picker has a one-tap \"Select social apps\" shortcut.",
+                                stringResource(R.string.appblock_no_apps),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -203,7 +204,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
                                     }
                                     TextButton(onClick = {
                                         Store.saveBlockedApps(blocked - pkg)
-                                    }) { Text("Remove") }
+                                    }) { Text(stringResource(R.string.action_remove)) }
                                 }
                             }
                         }
@@ -214,7 +215,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Hide for",
+                            stringResource(R.string.appblock_hide_for),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(Modifier.height(4.dp))
@@ -231,7 +232,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Custom allows any duration — hours, minutes, seconds.",
+                            stringResource(R.string.appblock_custom_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -241,22 +242,17 @@ fun AppBlockScreen(onBack: () -> Unit) {
                 // -------------------------------------------------- shield
                 if (!shieldOn || !shieldAlive) {
                     Text(
-                        if (!shieldOn)
-                            "Shield is OFF — turn it on in ⚙ Settings → Permissions."
-                        else
-                            "Shield is enabled but not running — toggle it OFF/ON " +
-                                "in ⚙ Settings → Permissions (updates stop it).",
+                        if (!shieldOn) stringResource(R.string.appblock_shield_off)
+                        else stringResource(R.string.appblock_shield_not_running),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
                 } else {
                     Text(
-                        "Opening a hidden app (or Focus itself) bounces " +
-                            "straight back home behind a cover screen, and its " +
-                            "notifications are muted." +
-                            if (isOwner) " Icons are fully hidden (Device Owner)."
-                            else " Full icon hiding needs Device Owner mode " +
-                                "(⚙ Settings → Options).",
+                        stringResource(
+                            if (isOwner) R.string.appblock_info_do
+                            else R.string.appblock_info_no_do
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -277,10 +273,13 @@ fun AppBlockScreen(onBack: () -> Unit) {
             ) {
                 Text(
                     when {
-                        blocked.isEmpty() -> "Choose apps first"
-                        !shieldOn -> "Turn on Shield first"
-                        !shieldAlive -> "Shield not running"
-                        else -> "Start app block · ${LockdownService.formatDuration(timerMs)}"
+                        blocked.isEmpty() -> stringResource(R.string.appblock_start_choose)
+                        !shieldOn -> stringResource(R.string.appblock_start_shield_on)
+                        !shieldAlive -> stringResource(R.string.appblock_start_shield_dead)
+                        else -> stringResource(
+                            R.string.appblock_start_fmt,
+                            LockdownService.formatDuration(timerMs)
+                        )
                     },
                     fontSize = 16.sp
                 )
@@ -301,7 +300,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
             onQuickSocial = {
                 val social = installedApps.filter { it.pkg in SOCIAL_PACKAGES }.map { it.pkg }
                 if (social.isEmpty()) {
-                    message = "No known social apps found on this phone."
+                    message = context.getString(R.string.err_no_social)
                 } else {
                     Store.saveBlockedApps((blocked + social).toSet())
                 }
@@ -324,13 +323,14 @@ fun AppBlockScreen(onBack: () -> Unit) {
     if (confirmStart) {
         AlertDialog(
             onDismissRequest = { confirmStart = false },
-            title = { Text("Start app block?") },
+            title = { Text(stringResource(R.string.appblock_confirm_title)) },
             text = {
                 Text(
-                    "${blocked.size} apps + Focus hidden for " +
-                        "${LockdownService.formatDuration(timerMs)}. " +
-                        "Opening one bounces straight back home. " +
-                        "It ends only when the timer ends."
+                    stringResource(
+                        R.string.appblock_confirm_body,
+                        blocked.size,
+                        LockdownService.formatDuration(timerMs)
+                    )
                 )
             },
             confirmButton = {
@@ -341,10 +341,10 @@ fun AppBlockScreen(onBack: () -> Unit) {
                         blocked + context.packageName
                     )
                     if (error != null) message = error else onBack()
-                }) { Text("Start") }
+                }) { Text(stringResource(R.string.dialog_start)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmStart = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmStart = false }) { Text(stringResource(android.R.string.cancel)) }
             }
         )
     }
@@ -354,7 +354,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
             onDismissRequest = { message = null },
             title = { Text("Focus") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) } }
         )
     }
 }

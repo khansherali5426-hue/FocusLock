@@ -63,12 +63,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.focuslock.app.FocusLockApp
+import com.focuslock.app.R
 import com.focuslock.app.admin.FocusLockAdmin
 import com.focuslock.app.lockdown.Mode
 import com.focuslock.app.lockdown.SessionManager
@@ -88,7 +90,8 @@ private enum class Page(val title: String, val emoji: String, val subtitle: Stri
     APPS("Apps to block", "📱", "Social apps hidden for the timer"),
     OPTIONS("Options", "⚙️", "Call rules and Device Owner mode"),
     HISTORY("History", "🕘", "Your last lockdown sessions"),
-    ABOUT("About", "ℹ️", "How Focus works · privacy")
+    ABOUT("About", "ℹ️", "How Focus works · privacy"),
+    LANGUAGE("Language", "🌐", "")
 }
 
 /** Categories page + every sub-page. The front screen only opens this. */
@@ -108,6 +111,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         Page.OPTIONS -> OptionsPage(onBack = { page = Page.MAIN })
         Page.HISTORY -> HistoryPage(onBack = { page = Page.MAIN })
         Page.ABOUT -> AboutPage(onBack = { page = Page.MAIN })
+        Page.LANGUAGE -> LanguagePage(onBack = { page = Page.MAIN })
     }
 }
 
@@ -193,22 +197,32 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
     val history by Store.history.collectAsState()
 
     val enabledPerms = countEnabledPermissions(context)
+    val uiLanguage by Store.uiLanguage.collectAsState()
+    val currentLangLabel = when (uiLanguage) {
+        "hi" -> "हिन्दी"
+        "es" -> "Español"
+        "fr" -> "Français"
+        "de" -> "Deutsch"
+        "ar" -> "العربية"
+        "en" -> "English"
+        else -> stringResource(R.string.language_system)
+    }
 
-    PageScaffold("Settings", onBack) {
+    PageScaffold(stringResource(R.string.settings_title), onBack) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryRow(
                 emoji = "🛡️",
-                title = "Permissions",
-                subtitle = "$enabledPerms/7 on",
+                title = stringResource(R.string.cat_permissions),
+                subtitle = stringResource(R.string.cat_permissions_count, enabledPerms),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.PERMISSIONS) }
             CategoryRow(
                 emoji = "📞",
-                title = "Numbers",
-                subtitle = "${whitelist.size}/10 saved",
+                title = stringResource(R.string.cat_numbers),
+                subtitle = stringResource(R.string.cat_numbers_count, whitelist.size),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.NUMBERS) }
         }
@@ -218,14 +232,14 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
         ) {
             CategoryRow(
                 emoji = "📱",
-                title = "App block",
-                subtitle = "${blocked.size} selected",
+                title = stringResource(R.string.cat_appblock),
+                subtitle = stringResource(R.string.cat_appblock_count, blocked.size),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.APPS) }
             CategoryRow(
                 emoji = "⚙️",
-                title = "Options",
-                subtitle = "Calls · Device Owner",
+                title = stringResource(R.string.cat_options),
+                subtitle = stringResource(R.string.cat_options_sub),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.OPTIONS) }
         }
@@ -235,17 +249,23 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
         ) {
             CategoryRow(
                 emoji = "🕘",
-                title = "History",
-                subtitle = "${history.size} sessions",
+                title = stringResource(R.string.cat_history),
+                subtitle = stringResource(R.string.cat_history_count, history.size),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.HISTORY) }
             CategoryRow(
                 emoji = "ℹ️",
-                title = "About",
-                subtitle = "How it works",
+                title = stringResource(R.string.cat_about),
+                subtitle = stringResource(R.string.cat_about_sub),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.ABOUT) }
         }
+        CategoryRow(
+            emoji = "🌐",
+            title = stringResource(R.string.cat_language),
+            subtitle = currentLangLabel,
+            modifier = Modifier.fillMaxWidth()
+        ) { onSelect(Page.LANGUAGE) }
     }
 }
 
@@ -405,23 +425,23 @@ private fun PermissionsPage(onBack: () -> Unit) {
 
     @Suppress("UNUSED_EXPRESSION") tick
 
-    PageScaffold("Permissions", onBack) {
+    PageScaffold(stringResource(R.string.cat_permissions), onBack) {
         Text(
-            "Focus needs these to lock the phone, filter calls and hide apps.",
+            stringResource(R.string.perm_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        PermissionRow("Emergency contacts", contactsOk, "Grant") {
+        PermissionRow(stringResource(R.string.perm_contacts), contactsOk, stringResource(R.string.action_grant)) {
             permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
-        PermissionRow("Shield · Accessibility (core)", shieldOk, "Turn on") {
+        PermissionRow(stringResource(R.string.perm_shield), shieldOk, stringResource(R.string.action_turn_on)) {
             openSettings(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
         }
-        PermissionRow("Call detection (answer allowed calls)", phoneStateOk, "Grant") {
+        PermissionRow(stringResource(R.string.perm_call_detection), phoneStateOk, stringResource(R.string.action_grant)) {
             permissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
         }
-        PermissionRow("Call screening (block strangers)", screeningOk, "Allow") {
+        PermissionRow(stringResource(R.string.perm_call_screening), screeningOk, stringResource(R.string.action_allow)) {
             try {
                 val rm = context.getSystemService(android.app.role.RoleManager::class.java)
                 if (screeningAvailable && !screeningOk) {
@@ -432,22 +452,22 @@ private fun PermissionsPage(onBack: () -> Unit) {
             } catch (_: Exception) {
             }
         }
-        PermissionRow("Notification access (mute blocked apps)", listenerOk, "Open") {
+        PermissionRow(stringResource(R.string.perm_notif_access), listenerOk, stringResource(R.string.action_open)) {
             openSettings(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         }
-        PermissionRow("Show session countdown", notifOk, "Allow") {
+        PermissionRow(stringResource(R.string.perm_notif_countdown), notifOk, stringResource(R.string.action_allow)) {
             if (Build.VERSION.SDK_INT >= 33) {
                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 openAppNotificationSettings(context)
             }
         }
-        PermissionRow("Ignore battery optimization", batteryOk, "Allow") {
+        PermissionRow(stringResource(R.string.perm_battery), batteryOk, stringResource(R.string.action_allow)) {
             requestBatteryExemption(context)
         }
 
         HorizontalDivider(Modifier.padding(vertical = 6.dp))
-        Text("Diagnostics", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.diag_title), style = MaterialTheme.typography.titleMedium)
 
         val shieldSeen by Store.shieldSeenAt.collectAsState()
         val shieldAlive by Store.shieldAliveNow.collectAsState()
@@ -456,32 +476,37 @@ private fun PermissionsPage(onBack: () -> Unit) {
         val lastBlockedAt by Store.lastBlockedAt.collectAsState()
         val now = System.currentTimeMillis()
         DiagnosticRow(
-            "Shield service heartbeat",
+            stringResource(R.string.diag_heartbeat),
             when {
-                shieldAlive -> "ALIVE now"
-                shieldSeen > 0 && now - shieldSeen < 15_000L -> "alive ${timeLabel(shieldSeen)}"
-                shieldSeen > 0 -> "dead since ${timeLabel(shieldSeen)}"
-                else -> "never connected"
+                shieldAlive -> stringResource(R.string.diag_alive_now)
+                shieldSeen > 0 && now - shieldSeen < 15_000L ->
+                    stringResource(R.string.diag_alive_at, timeLabel(shieldSeen))
+                shieldSeen > 0 ->
+                    stringResource(R.string.diag_dead_since, timeLabel(shieldSeen))
+                else -> stringResource(R.string.diag_never)
             }
         )
         DiagnosticRow(
-            "Shield setting vs running",
+            stringResource(R.string.diag_setting_vs_running),
             when {
-                shieldAlive -> "enabled and running ✅"
-                shieldOk -> "enabled but NOT running — turn it OFF/ON " +
-                    "in Accessibility (app updates stop it)"
-                else -> "not enabled"
+                shieldAlive -> stringResource(R.string.diag_enabled_running)
+                shieldOk -> stringResource(R.string.diag_enabled_not_running)
+                else -> stringResource(R.string.diag_not_enabled)
             }
         )
         DiagnosticRow(
-            "Lockdown screen last shown",
-            if (lockSeen > 0) timeLabel(lockSeen) else "never shown"
+            stringResource(R.string.diag_lock_shown),
+            if (lockSeen > 0) timeLabel(lockSeen)
+            else stringResource(R.string.diag_never_shown)
         )
         DiagnosticRow(
-            "Last blocked app detection",
+            stringResource(R.string.diag_last_blocked),
             if (lastBlockedPkg.isNotEmpty() && lastBlockedAt > 0)
-                "$lastBlockedPkg · ${timeLabel(lastBlockedAt)}"
-            else "none yet"
+                stringResource(
+                    R.string.diag_last_blocked_value,
+                    lastBlockedPkg, timeLabel(lastBlockedAt)
+                )
+            else stringResource(R.string.diag_none_yet)
         )
 
         if (!shieldOk || !shieldAlive) {
@@ -489,7 +514,7 @@ private fun PermissionsPage(onBack: () -> Unit) {
             Button(
                 onClick = { openSettings(context, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Open Accessibility settings") }
+            ) { Text(stringResource(R.string.perm_open_accessibility)) }
         }
 
         val crashLog = remember { FocusLockApp.readLog(context) }
@@ -499,11 +524,11 @@ private fun PermissionsPage(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Error log", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.diag_error_log), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
                     FocusLockApp.clearLog(context)
-                }) { Text("Clear") }
+                }) { Text(stringResource(R.string.diag_clear)) }
             }
             Text(
                 crashLog,
@@ -534,7 +559,7 @@ private fun PermissionRow(label: String, ok: Boolean, action: String, onAction: 
             TextButton(onClick = onAction) { Text(action) }
         } else if (ok) {
             Text(
-                "on",
+                stringResource(R.string.state_on),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -575,41 +600,47 @@ private fun NumbersPage(onBack: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) message = "Contacts permission is needed to pick a number."
+        if (!granted) message = context.getString(R.string.err_contacts_permission)
     }
     val contactLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickContact()
     ) { uri ->
         if (uri != null) {
             val entry = readContact(context, uri)
-            if (entry == null) message = "Could not read a phone number from that contact."
-            else addWhitelistEntry(entry) { message = it }
+            if (entry == null) message = context.getString(R.string.err_contact_read)
+            else addWhitelistEntry(context, entry) { message = it }
         }
     }
 
-    PageScaffold("Emergency numbers", onBack) {
+    PageScaffold(stringResource(R.string.numbers_title), onBack) {
         Card {
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Whitelist", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.numbers_whitelist), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "${whitelist.size}/${SessionManager.requiredWhitelistSize}",
+                        stringResource(
+                            R.string.numbers_count_fmt,
+                            whitelist.size, SessionManager.requiredWhitelistSize
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (ready) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.error
                     )
                 }
                 Text(
-                    if (ready) "These numbers can still call during a full lockdown."
-                    else "Add at least ${SessionManager.requiredWhitelistSize} numbers.",
+                    if (ready) stringResource(R.string.numbers_ready_note)
+                    else stringResource(
+                        R.string.numbers_need_note,
+                        SessionManager.requiredWhitelistSize
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 if (whitelist.isEmpty()) {
                     Text(
-                        "No numbers yet.",
+                        stringResource(R.string.numbers_none),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -629,7 +660,7 @@ private fun NumbersPage(onBack: () -> Unit) {
                         }
                         TextButton(onClick = {
                             Store.saveWhitelist(whitelist.filterNot { it == entry })
-                        }) { Text("Remove") }
+                        }) { Text(stringResource(R.string.action_remove)) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -640,14 +671,13 @@ private fun NumbersPage(onBack: () -> Unit) {
                             ) == PackageManager.PERMISSION_GRANTED
                         ) contactLauncher.launch(null)
                         else permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-                    }) { Text("Add contact") }
-                    OutlinedButton(onClick = { manualAddOpen = true }) { Text("Add manually") }
+                    }) { Text(stringResource(R.string.numbers_add_contact)) }
+                    OutlinedButton(onClick = { manualAddOpen = true }) { Text(stringResource(R.string.numbers_add_manual)) }
                 }
             }
         }
         Text(
-            "Maximum 10. Numbers are compared on their last 10 digits, so " +
-                "+91 and 0 prefixes both match.",
+            stringResource(R.string.numbers_footer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -658,7 +688,7 @@ private fun NumbersPage(onBack: () -> Unit) {
             onDismissRequest = { message = null },
             title = { Text("Focus") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) } }
         )
     }
 
@@ -666,7 +696,7 @@ private fun NumbersPage(onBack: () -> Unit) {
         ManualAddDialog(
             existing = whitelist.mapNotNull { normalizeNumber(it.number) },
             onDone = { entry ->
-                addWhitelistEntry(entry) { message = it }
+                addWhitelistEntry(context, entry) { message = it }
                 manualAddOpen = false
             },
             onDismiss = { manualAddOpen = false }
@@ -704,17 +734,14 @@ private fun AppsPage(onBack: () -> Unit) {
         if (installedApps.isEmpty()) installedApps = loadLaunchableApps(context)
     }
 
-    PageScaffold("Apps to block", onBack) {
+    PageScaffold(stringResource(R.string.apps_settings_title), onBack) {
         Card {
             Column(Modifier.padding(16.dp)) {
-                Text("App block mode", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.apps_mode_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Selected apps — and Focus itself — stay blocked for the timer. " +
-                        "Opening one bounces straight back home behind a cover screen; " +
-                        "its notifications are muted." +
-                        if (isOwner) " Icons are fully hidden (Device Owner)."
-                        else " Icons stay visible in the drawer (Android rule) — " +
-                            "full hiding needs Device Owner mode (Options).",
+                    stringResource(
+                        if (isOwner) R.string.apps_desc_do else R.string.apps_desc_no_do
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -724,8 +751,8 @@ private fun AppsPage(onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${blocked.size} apps", style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { pickerOpen = true }) { Text("Choose apps") }
+                    Text(stringResource(R.string.apps_count_fmt, blocked.size), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.appblock_choose_apps)) }
                 }
                 TimerPresetsRow(
                     selectedMs = blockTimerMs,
@@ -741,10 +768,10 @@ private fun AppsPage(onBack: () -> Unit) {
                 ) {
                     Text(
                         when {
-                            session != null -> "Session running"
-                            blocked.isEmpty() -> "Choose apps first"
-                            !shieldOn -> "Turn on Shield first (Permissions)"
-                            else -> "Start app block"
+                            session != null -> stringResource(R.string.apps_button_running)
+                            blocked.isEmpty() -> stringResource(R.string.appblock_start_choose)
+                            !shieldOn -> stringResource(R.string.apps_button_shield_first)
+                            else -> stringResource(R.string.apps_button_start)
                         }
                     )
                 }
@@ -754,7 +781,7 @@ private fun AppsPage(onBack: () -> Unit) {
         if (blocked.isNotEmpty()) {
             Card {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Selected", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.apps_selected_title), style = MaterialTheme.typography.titleMedium)
                     blocked.forEach { pkg ->
                         Text(
                             "· $pkg",
@@ -777,7 +804,7 @@ private fun AppsPage(onBack: () -> Unit) {
             },
             onQuickSocial = {
                 val social = installedApps.filter { it.pkg in SOCIAL_PACKAGES }.map { it.pkg }
-                if (social.isEmpty()) message = "No known social apps found on this phone."
+                if (social.isEmpty()) message = context.getString(R.string.err_no_social)
                 else Store.saveBlockedApps((blocked + social).toSet())
             },
             onClear = { Store.saveBlockedApps(emptySet()) },
@@ -798,11 +825,14 @@ private fun AppsPage(onBack: () -> Unit) {
     if (confirmBlock) {
         AlertDialog(
             onDismissRequest = { confirmBlock = false },
-            title = { Text("Start app block?") },
+            title = { Text(stringResource(R.string.appblock_confirm_title)) },
             text = {
                 Text(
-                    "${blocked.size} apps + Focus hidden for " +
-                        "${LockdownService.formatDuration(blockTimerMs)}."
+                    stringResource(
+                        R.string.appblock_confirm_body,
+                        blocked.size,
+                        LockdownService.formatDuration(blockTimerMs)
+                    )
                 )
             },
             confirmButton = {
@@ -811,9 +841,9 @@ private fun AppsPage(onBack: () -> Unit) {
                     SessionManager.start(
                         context, Mode.APPBLOCK, blockTimerMs, blocked + context.packageName
                     )?.let { message = it }
-                }) { Text("Start") }
+                }) { Text(stringResource(R.string.dialog_start)) }
             },
-            dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text(stringResource(android.R.string.cancel)) } }
         )
     }
 
@@ -822,7 +852,7 @@ private fun AppsPage(onBack: () -> Unit) {
             onDismissRequest = { message = null },
             title = { Text("Focus") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) } }
         )
     }
 }
@@ -830,12 +860,76 @@ private fun AppsPage(onBack: () -> Unit) {
 // ============================================================== options
 
 @Composable
+private fun LanguagePage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? android.app.Activity
+    val current by Store.uiLanguage.collectAsState()
+
+    val options = listOf(
+        "system" to stringResource(R.string.language_system),
+        "en" to "English",
+        "hi" to "हिन्दी",
+        "es" to "Español",
+        "fr" to "Français",
+        "de" to "Deutsch",
+        "ar" to "العربية"
+    )
+
+    PageScaffold(stringResource(R.string.language_title), onBack) {
+        Text(
+            stringResource(R.string.language_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        options.forEach { (code, label) ->
+            val selected = current == code
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        else MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                    .border(
+                        1.dp,
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else Color.White.copy(alpha = 0.08f),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .clickable {
+                        if (code != current) {
+                            Store.saveLanguage(code)
+                            activity?.recreate()
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                if (selected) {
+                    Text(
+                        "✓",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun OptionsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val blockOutgoing by Store.blockOutgoing.collectAsState()
     val isOwner = SessionManager.isDeviceOwner(context)
 
-    PageScaffold("Options", onBack) {
+    PageScaffold(stringResource(R.string.options_title), onBack) {
         Card {
             Column(Modifier.padding(16.dp)) {
                 Row(
@@ -844,12 +938,11 @@ private fun OptionsPage(onBack: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Block outgoing calls to non-whitelist numbers",
+                            stringResource(R.string.options_outgoing_title),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            "During a session (full lockdown already makes the " +
-                                "dialer unreachable)",
+                            stringResource(R.string.options_outgoing_sub),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -865,18 +958,17 @@ private fun OptionsPage(onBack: () -> Unit) {
         Card {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    if (isOwner) "Device Owner mode: ON" else "Device Owner mode: OFF",
+                    stringResource(
+                        if (isOwner) R.string.options_do_on_title
+                        else R.string.options_do_off_title
+                    ),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    if (isOwner) {
-                        "True kiosk: blocked apps are physically hidden and Focus " +
-                            "cannot be uninstalled during a session."
-                    } else {
-                        "Standard mode: blocked apps auto-close when opened. To also " +
-                            "remove their icons and block uninstall, run this once on a " +
-                            "computer with the phone connected:"
-                    },
+                    stringResource(
+                        if (isOwner) R.string.options_do_on_body
+                        else R.string.options_do_off_body
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -900,10 +992,10 @@ private fun OptionsPage(onBack: () -> Unit) {
 private fun HistoryPage(onBack: () -> Unit) {
     val history by Store.history.collectAsState()
 
-    PageScaffold("History", onBack) {
+    PageScaffold(stringResource(R.string.history_title), onBack) {
         if (history.isEmpty()) {
             Text(
-                "No sessions yet.",
+                stringResource(R.string.history_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -912,13 +1004,19 @@ private fun HistoryPage(onBack: () -> Unit) {
             Card {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        if (h.mode == "FULL") "Full lockdown" else "App block",
+                        stringResource(
+                            if (h.mode == "FULL") R.string.history_mode_full
+                            else R.string.history_mode_block
+                        ),
                         style = MaterialTheme.typography.titleSmall
                     )
                     val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
                     Text(
-                        "wanted ${LockdownService.formatDuration(h.durationMs)} · " +
-                            "held ${LockdownService.formatDuration(h.heldMs)}",
+                        stringResource(
+                            R.string.history_wanted_held,
+                            LockdownService.formatDuration(h.durationMs),
+                            LockdownService.formatDuration(h.heldMs)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -937,19 +1035,13 @@ private fun HistoryPage(onBack: () -> Unit) {
 
 @Composable
 private fun AboutPage(onBack: () -> Unit) {
-    PageScaffold("About", onBack) {
+    PageScaffold(stringResource(R.string.about_title), onBack) {
         Card {
             Column(Modifier.padding(16.dp)) {
-                Text("How Focus works", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.about_how_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "1. Full lockdown — one round button locks the whole phone for the " +
-                        "chosen timer: touch, keys and apps are dead. Only your emergency " +
-                        "numbers can call in. There is no stop button.\n\n" +
-                        "2. App block — chosen social apps (and Focus itself) are " +
-                        "hidden for the timer and their notifications are muted.\n\n" +
-                        "3. When the timer ends everything unlocks by itself, even after " +
-                        "a reboot.",
+                    stringResource(R.string.about_how_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -957,13 +1049,10 @@ private fun AboutPage(onBack: () -> Unit) {
         }
         Card {
             Column(Modifier.padding(16.dp)) {
-                Text("Privacy", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.about_privacy_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Everything stays on this phone. Focus has no internet " +
-                        "permission, no analytics and no accounts. The shield service " +
-                        "never reads what is on your screen — it only watches which app " +
-                        "is in front.",
+                    stringResource(R.string.about_privacy_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1008,22 +1097,25 @@ private fun ManualAddDialog(
     var name by remember { mutableStateOf("") }
     var number by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    val errValid = stringResource(R.string.err_number_valid)
+    val errDuplicate = stringResource(R.string.err_number_duplicate)
+    val fallbackName = stringResource(R.string.manual_name_fallback, existing.size + 1)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add number manually") },
+        title = { Text(stringResource(R.string.manual_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(40) },
-                    label = { Text("Name (optional)") },
+                    label = { Text(stringResource(R.string.manual_name_label)) },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = number,
                     onValueChange = { number = it.filter { c -> c.isDigit() || c == '+' }.take(16) },
-                    label = { Text("Phone number") },
+                    label = { Text(stringResource(R.string.manual_number_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
@@ -1041,19 +1133,19 @@ private fun ManualAddDialog(
                 val normalized = normalizeNumber(number)
                 when {
                     normalized == null || normalized.length < 6 ->
-                        error = "Enter a valid number (at least 6 digits)."
+                        error = errValid
                     normalized in existing ->
-                        error = "That number is already in the list."
+                        error = errDuplicate
                     else -> onDone(
                         WhitelistEntry(
-                            name = name.trim().ifEmpty { "Number ${existing.size + 1}" },
+                            name = name.trim().ifEmpty { fallbackName },
                             number = number.trim()
                         )
                     )
                 }
-            }) { Text("Add") }
+            }) { Text(stringResource(R.string.action_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
     )
 }
 
@@ -1076,17 +1168,17 @@ internal fun AppPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose apps to block") },
+        title = { Text(stringResource(R.string.picker_title)) },
         text = {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onQuickSocial) { Text("Select social apps") }
-                    TextButton(onClick = onClear) { Text("Clear") }
+                    TextButton(onClick = onQuickSocial) { Text(stringResource(R.string.picker_select_social)) }
+                    TextButton(onClick = onClear) { Text(stringResource(R.string.diag_clear)) }
                 }
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Search") },
+                    label = { Text(stringResource(R.string.picker_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1117,7 +1209,7 @@ internal fun AppPickerDialog(
                     }
                     if (filtered.isEmpty()) {
                         Text(
-                            "No apps match.",
+                            stringResource(R.string.picker_no_match),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1125,7 +1217,7 @@ internal fun AppPickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.picker_done)) } }
     )
 }
 
@@ -1147,19 +1239,19 @@ internal fun loadLaunchableApps(context: Context): List<AppOption> {
     }
 }
 
-private fun addWhitelistEntry(entry: WhitelistEntry, onError: (String) -> Unit) {
+private fun addWhitelistEntry(context: Context, entry: WhitelistEntry, onError: (String) -> Unit) {
     val normalized = normalizeNumber(entry.number)
     if (normalized == null || normalized.length < 6) {
-        onError("That contact has no usable phone number.")
+        onError(context.getString(R.string.err_contact_no_number))
         return
     }
     val current = Store.whitelist.value
     if (current.size >= 10) {
-        onError("Maximum 10 emergency numbers.")
+        onError(context.getString(R.string.err_whitelist_max))
         return
     }
     if (current.any { normalizeNumber(it.number) == normalized }) {
-        onError("That number is already in the list.")
+        onError(context.getString(R.string.err_number_duplicate))
         return
     }
     Store.saveWhitelist(current + entry)

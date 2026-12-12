@@ -1,5 +1,6 @@
 package com.focuslock.app.ui
 
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,12 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focuslock.app.lockdown.SessionManager
 import com.focuslock.app.lockdown.Store
+import com.focuslock.app.R
 import com.focuslock.app.service.LockdownService
 import kotlinx.coroutines.delay
 
@@ -39,6 +42,10 @@ import kotlinx.coroutines.delay
  * nothing else. There is intentionally no stop control anywhere in here.
  */
 class LockActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.focuslock.app.lockdown.LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,7 +163,10 @@ private fun LockCountdown(onExpired: () -> Unit) {
                 modifier = Modifier.padding(top = 16.dp)
             )
             Text(
-                text = "Emergency calls only · your 5 numbers\nThe timer is the only way out.",
+                text = stringResource(
+                    R.string.lock_footer_emergency,
+                    SessionManager.requiredWhitelistSize
+                ),
                 color = Color(0xFF616161),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
