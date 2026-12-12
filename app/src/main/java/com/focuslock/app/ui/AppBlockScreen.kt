@@ -169,7 +169,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    "${blocked.size} selected · FocusLock hides itself too",
+                                    "${blocked.size} selected · Focus hides itself too",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -251,7 +251,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
                     )
                 } else {
                     Text(
-                        "Opening a hidden app (or FocusLock itself) bounces " +
+                        "Opening a hidden app (or Focus itself) bounces " +
                             "straight back home behind a cover screen, and its " +
                             "notifications are muted." +
                             if (isOwner) " Icons are fully hidden (Device Owner)."
@@ -327,7 +327,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
             title = { Text("Start app block?") },
             text = {
                 Text(
-                    "${blocked.size} apps + FocusLock hidden for " +
+                    "${blocked.size} apps + Focus hidden for " +
                         "${LockdownService.formatDuration(timerMs)}. " +
                         "Opening one bounces straight back home. " +
                         "It ends only when the timer ends."
@@ -352,7 +352,7 @@ fun AppBlockScreen(onBack: () -> Unit) {
     message?.let { msg ->
         AlertDialog(
             onDismissRequest = { message = null },
-            title = { Text("FocusLock") },
+            title = { Text("Focus") },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
         )

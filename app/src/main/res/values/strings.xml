@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FocusLock</string>
-    <string name="accessibility_desc">FocusLock Shield blocks all screen touches during a full lockdown, closes blocked social apps the moment they are opened, and keeps the lockdown screen on top. It never reads or stores what is on your screen.</string>
+    <string name="app_name">Focus</string>
+    <string name="accessibility_desc">Focus Shield blocks all screen touches during a full lockdown, closes blocked social apps the moment they are opened, and keeps the lockdown screen on top. It never reads or stores what is on your screen.</string>
     <string name="notification_channel_session">Lockdown session</string>
     <string name="notif_full">Full lockdown active</string>
     <string name="notif_block">App block active</string>

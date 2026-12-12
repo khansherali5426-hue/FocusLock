@@ -141,7 +141,7 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "FocusLock",
+                    "Focus",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -275,7 +275,7 @@ private fun HomeContent(onOpenSettings: () -> Unit, onOpenAppBlock: () -> Unit) 
     message?.let { msg ->
         AlertDialog(
             onDismissRequest = { message = null },
-            title = { Text("FocusLock") },
+            title = { Text("Focus") },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
         )
@@ -351,7 +351,7 @@ private fun StatusLine(
 
 /** Deep-space backdrop: violet/magenta/cyan nebula blobs + faint stars. */
 @Composable
-private fun NebulaBackground(modifier: Modifier) {
+fun NebulaBackground(modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height

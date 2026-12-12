@@ -14,18 +14,23 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -76,12 +83,12 @@ import java.util.Locale
 
 private enum class Page(val title: String, val emoji: String, val subtitle: String) {
     MAIN("Settings", "", ""),
-    PERMISSIONS("Permissions", "🛡️", "Everything FocusLock needs to work"),
+    PERMISSIONS("Permissions", "🛡️", "Everything Focus needs to work"),
     NUMBERS("Emergency numbers", "📞", "Who can still call during lockdown"),
     APPS("Apps to block", "📱", "Social apps hidden for the timer"),
     OPTIONS("Options", "⚙️", "Call rules and Device Owner mode"),
     HISTORY("History", "🕘", "Your last lockdown sessions"),
-    ABOUT("About", "ℹ️", "How FocusLock works · privacy")
+    ABOUT("About", "ℹ️", "How Focus works · privacy")
 }
 
 /** Categories page + every sub-page. The front screen only opens this. */
@@ -107,30 +114,71 @@ fun SettingsScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("←", style = MaterialTheme.typography.titleLarge) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            content()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // Same nebula starfield as the front page, behind every settings page.
+        NebulaBackground(Modifier.fillMaxSize())
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF6D28D9),
+                                    Color(0xFF7C3AED),
+                                    Color(0xFFC026D3)
+                                )
+                            )
+                        )
+                ) {
+                    TopAppBar(
+                        title = {
+                            Text(title, style = MaterialTheme.typography.titleLarge)
+                        },
+                        navigationIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .size(40.dp)
+                                    .shadow(6.dp, CircleShape)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.22f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                                    .clickable { onBack() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "←",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            titleContentColor = Color.White,
+                            navigationIconContentColor = Color.White
+                        )
+                    )
+                }
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                content()
+            }
         }
     }
 }
@@ -209,18 +257,80 @@ private fun CategoryRow(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(emoji, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(4.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    // Each category gets its own nebula orb colour (violet/cyan/magenta/…).
+    val orb = when (emoji) {
+        "🛡️" -> Color(0xFF8B5CF6) to Color(0xFF4C1D95)
+        "📞" -> Color(0xFF38BDF8) to Color(0xFF075985)
+        "📱" -> Color(0xFFE879F9) to Color(0xFF86198F)
+        "⚙️" -> Color(0xFF818CF8) to Color(0xFF3730A3)
+        "🕘" -> Color(0xFF2DD4BF) to Color(0xFF115E59)
+        else -> Color(0xFFF472B6) to Color(0xFF9D174D)
+    }
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = 12.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = orb.second.copy(alpha = 0.55f),
+                spotColor = orb.second.copy(alpha = 0.55f)
             )
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF2E1B5C), Color(0xFF170D2B))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+            .clickable { onClick() }
+            .padding(16.dp)
+    ) {
+        Column {
+            // 3D orb behind the emoji: radial sphere shading + gloss.
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(orb.first, orb.second))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 6.dp)
+                        .fillMaxWidth(0.6f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.38f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    "›",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -297,7 +407,7 @@ private fun PermissionsPage(onBack: () -> Unit) {
 
     PageScaffold("Permissions", onBack) {
         Text(
-            "FocusLock needs these to lock the phone, filter calls and hide apps.",
+            "Focus needs these to lock the phone, filter calls and hide apps.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -546,7 +656,7 @@ private fun NumbersPage(onBack: () -> Unit) {
     message?.let { msg ->
         AlertDialog(
             onDismissRequest = { message = null },
-            title = { Text("FocusLock") },
+            title = { Text("Focus") },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
         )
@@ -599,7 +709,7 @@ private fun AppsPage(onBack: () -> Unit) {
             Column(Modifier.padding(16.dp)) {
                 Text("App block mode", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Selected apps — and FocusLock itself — stay blocked for the timer. " +
+                    "Selected apps — and Focus itself — stay blocked for the timer. " +
                         "Opening one bounces straight back home behind a cover screen; " +
                         "its notifications are muted." +
                         if (isOwner) " Icons are fully hidden (Device Owner)."
@@ -691,7 +801,7 @@ private fun AppsPage(onBack: () -> Unit) {
             title = { Text("Start app block?") },
             text = {
                 Text(
-                    "${blocked.size} apps + FocusLock hidden for " +
+                    "${blocked.size} apps + Focus hidden for " +
                         "${LockdownService.formatDuration(blockTimerMs)}."
                 )
             },
@@ -710,7 +820,7 @@ private fun AppsPage(onBack: () -> Unit) {
     message?.let { msg ->
         AlertDialog(
             onDismissRequest = { message = null },
-            title = { Text("FocusLock") },
+            title = { Text("Focus") },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
         )
@@ -760,7 +870,7 @@ private fun OptionsPage(onBack: () -> Unit) {
                 )
                 Text(
                     if (isOwner) {
-                        "True kiosk: blocked apps are physically hidden and FocusLock " +
+                        "True kiosk: blocked apps are physically hidden and Focus " +
                             "cannot be uninstalled during a session."
                     } else {
                         "Standard mode: blocked apps auto-close when opened. To also " +
@@ -830,13 +940,13 @@ private fun AboutPage(onBack: () -> Unit) {
     PageScaffold("About", onBack) {
         Card {
             Column(Modifier.padding(16.dp)) {
-                Text("How FocusLock works", style = MaterialTheme.typography.titleMedium)
+                Text("How Focus works", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "1. Full lockdown — one round button locks the whole phone for the " +
                         "chosen timer: touch, keys and apps are dead. Only your emergency " +
                         "numbers can call in. There is no stop button.\n\n" +
-                        "2. App block — chosen social apps (and FocusLock itself) are " +
+                        "2. App block — chosen social apps (and Focus itself) are " +
                         "hidden for the timer and their notifications are muted.\n\n" +
                         "3. When the timer ends everything unlocks by itself, even after " +
                         "a reboot.",
@@ -850,7 +960,7 @@ private fun AboutPage(onBack: () -> Unit) {
                 Text("Privacy", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Everything stays on this phone. FocusLock has no internet " +
+                    "Everything stays on this phone. Focus has no internet " +
                         "permission, no analytics and no accounts. The shield service " +
                         "never reads what is on your screen — it only watches which app " +
                         "is in front.",
@@ -860,7 +970,7 @@ private fun AboutPage(onBack: () -> Unit) {
             }
         }
         Text(
-            "FocusLock 1.0 · com.focuslock.app",
+            "Focus 1.8 · com.focuslock.app",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

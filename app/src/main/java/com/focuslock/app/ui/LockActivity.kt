@@ -150,7 +150,7 @@ private fun LockCountdown(onExpired: () -> Unit) {
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "FocusLock",
+                text = "Focus",
                 color = Color(0xFF9E9E9E),
                 fontSize = 18.sp,
                 modifier = Modifier.padding(top = 16.dp)

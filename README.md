@@ -1,4 +1,4 @@
-# FocusLock
+# Focus
 
 A strict, timer-based focus lockdown for Android. Two modes:
 

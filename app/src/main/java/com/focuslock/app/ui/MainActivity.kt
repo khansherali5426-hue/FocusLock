@@ -60,6 +60,11 @@ class MainActivity : ComponentActivity() {
                     onSurface = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
                     surfaceVariant = androidx.compose.ui.graphics.Color(0xFF26164A),
                     onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFB9A8E3),
+                    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFF120820),
+                    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF1D1038),
+                    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF241447),
+                    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF2C1A56),
+                    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFF372064),
                     error = androidx.compose.ui.graphics.Color(0xFFFF8A80),
                     onError = androidx.compose.ui.graphics.Color(0xFF45000A)
                 )
