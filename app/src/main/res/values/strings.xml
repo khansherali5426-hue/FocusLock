@@ -195,7 +195,7 @@
     <string name="onboard_copied">Copied ✓</string>
     <string name="onboard_continue">Continue</string>
     <string name="onboard_protect">Turn on uninstall protection</string>
-    <string name="onboard_protect_note">Optional device-admin lock: blocks uninstall from system Settings until the admin is deactivated there.</string>
+    <string name="onboard_protect_note">Device-admin lock: Android will refuse to uninstall Focus from Settings until the code is entered in the app.</string>
     <string name="admin_policy_desc">Blocks uninstall until your Focus uninstall code is entered inside the app.</string>
     <string name="uninst_section_title">Uninstall protection</string>
     <string name="uninst_status_on">Protection is ON — uninstall is blocked</string>
@@ -205,7 +205,7 @@
     <string name="uninst_paste">Paste</string>
     <string name="uninst_btn">Uninstall Focus</string>
     <string name="uninst_wrong">That code does not match. Copy the code above and paste it again.</string>
-    <string name="uninst_note">Uninstall anytime from system Settings → Apps → Focus. Turning protection ON blocks that until the admin is deactivated in system Settings; no code is needed here.</string>
+    <string name="uninst_note">Frustration breaker: before deactivating or uninstalling from system Settings, paste your code here first — that removes the protection and opens uninstall. Without the code, Focus stays installed.</string>
     <string name="uninst_protect_btn">Turn ON</string>
     <string name="onboard_gate_title">Turn on uninstall protection?</string>
     <string name="onboard_gate_body">Without it, anyone can uninstall Focus in two taps from the home screen — no code needed. Turn protection ON, and Android itself will block uninstall until the code is entered here.</string>
@@ -219,4 +219,5 @@
     <string name="rescue_on">Listening now</string>
     <string name="rescue_off">Off</string>
     <string name="rescue_notif">Admin rescue listening</string>
+    <string name="guard_back_hint">Press Back to leave this screen.</string>
 </resources>

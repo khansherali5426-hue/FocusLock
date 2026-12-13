@@ -182,7 +182,7 @@
     <string name="onboard_copied">कॉपी हो गया ✓</string>
     <string name="onboard_continue">आगे बढ़ें</string>
     <string name="onboard_protect">Uninstall सुरक्षा चालू करें</string>
-    <string name="onboard_protect_note">वैकल्पिक device-admin लॉक: system Settings में admin deactivate होने तक uninstall ब्लॉक करता है।</string>
+    <string name="onboard_protect_note">Device-admin लॉक: कोड ऐप में डालने तक Android Settings से Focus uninstall नहीं होने देगा।</string>
     <string name="admin_policy_desc">जब तक ऐप के अंदर आपका Focus uninstall कोड नहीं डाला जाता, uninstall ब्लॉक रहेगा।</string>
     <string name="uninst_section_title">Uninstall सुरक्षा</string>
     <string name="uninst_status_on">सुरक्षा चालू है — uninstall ब्लॉक है</string>
@@ -192,7 +192,7 @@
     <string name="uninst_paste">Paste करें</string>
     <string name="uninst_btn">Focus Uninstall करें</string>
     <string name="uninst_wrong">वह कोड match नहीं करता। ऊपर वाला कोड कॉपी करके फिर paste करें।</string>
-    <string name="uninst_note">किसी भी समय system Settings → Apps → Focus से uninstall करें। सुरक्षा चालू करने पर admin के system Settings में deactivate होने तक uninstall ब्लॉक रहेगा; यहाँ किसी कोड की ज़रूरत नहीं है।</string>
+    <string name="uninst_note">Frustration breaker: system Settings से deactivate या uninstall करने से पहले यहाँ अपना कोड paste करें — उसी से सुरक्षा हटेगी और uninstall खुलेगा। कोड के बिना Focus installed ही रहेगा।</string>
     <string name="uninst_protect_btn">चालू करें</string>
     <string name="onboard_gate_title">Uninstall सुरक्षा चालू करें?</string>
     <string name="onboard_gate_body">इसके बिना कोई भी home screen से दो tap में Focus uninstall कर सकता है — कोई कोड नहीं चाहिए। सुरक्षा चालू करें, और Android खुद uninstall तब तक block करेगा जब तक यहाँ कोड न डाला जाए।</string>
@@ -206,4 +206,5 @@
     <string name="rescue_on">अभी सुन रहा है</string>
     <string name="rescue_off">बंद</string>
     <string name="rescue_notif">Admin rescue सुन रहा है</string>
+    <string name="guard_back_hint">इस स्क्रीन से बाहर जाने के लिए Back दबाएँ।</string>
 </resources>

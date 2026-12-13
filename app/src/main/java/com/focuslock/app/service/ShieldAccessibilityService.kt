@@ -90,9 +90,7 @@ class ShieldAccessibilityService : AccessibilityService() {
                     delay(5000)
                 }
             }
-            // (Settings-guard protector removed in v1.14: it could latch
-            // over the screen with no escape. System Settings stays freely
-            // accessible; uninstall protection is optional device-admin.)
+            startProtector()
 
             // Re-assert an existing session the moment the service comes up
             // (service restart, reboot, user toggled it in Settings). Done
@@ -402,24 +400,36 @@ class ShieldAccessibilityService : AccessibilityService() {
      */
     private fun startProtector() {
         scope.launch {
+            var shownAt = 0L
+            var cooldownUntil = 0L
             while (true) {
-                if (Store.session.value != null) {
+                val now = SystemClock.elapsedRealtime()
+                val danger = Store.session.value == null && isAdminOn() &&
+                    foregroundPackage() in WATCHED_PACKAGES && dangerScreenVisible()
+                if (!danger) {
                     removeGuardCover()
-                } else if (isAdminOn()) {
-                    val pkg = foregroundPackage()
-                    if (pkg in WATCHED_PACKAGES && dangerScreenVisible()) {
-                        showCoverText(
-                            getString(com.focuslock.app.R.string.guard_settings_msg),
-                            guard = true
-                        )
-                        bounceHome(250)
-                    } else {
+                    shownAt = 0L
+                } else if (guardCover) {
+                    // Bounded by design: never latch. Auto-hide after 6s,
+                    // then cool down 3s so the user can always press Back
+                    // (the cover is non-focusable) and leave the screen.
+                    if (shownAt == 0L) shownAt = now
+                    if (now - shownAt > 6000L) {
                         removeGuardCover()
+                        shownAt = 0L
+                        cooldownUntil = now + 3000L
                     }
-                } else {
-                    removeGuardCover()
+                } else if (now >= cooldownUntil) {
+                    showCoverText(
+                        getString(com.focuslock.app.R.string.guard_settings_msg) +
+                            "\n" +
+                            getString(com.focuslock.app.R.string.guard_back_hint),
+                        guard = true
+                    )
+                    shownAt = now
+                    bounceHome(250)
                 }
-                delay(300)
+                delay(250)
             }
         }
     }
@@ -431,6 +441,14 @@ class ShieldAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {
             null
         } ?: return false
+        val rootPkg = try {
+            root.packageName?.toString()
+        } catch (_: Exception) {
+            null
+        }
+        // Never self-trigger: our own cover's text contains the trigger
+        // words, so our own window must be excluded explicitly.
+        if (rootPkg == null || rootPkg == packageName) return false
         val texts = mutableListOf<String>()
         collectTexts(root, texts, 0)
         val joined = texts.joinToString(" ").lowercase()

@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -62,7 +64,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -137,6 +146,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .statusBarsPadding()
                         .background(
                             Brush.horizontalGradient(
                                 listOf(
@@ -154,18 +164,51 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable
                         navigationIcon = {
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .size(40.dp)
-                                    .shadow(6.dp, CircleShape)
+                                    .padding(start = 10.dp)
+                                    .size(44.dp)
+                                    .shadow(
+                                        elevation = 10.dp,
+                                        shape = CircleShape,
+                                        ambientColor = Color(0xFFC026D3).copy(alpha = 0.55f),
+                                        spotColor = Color(0xFFC026D3).copy(alpha = 0.55f)
+                                    )
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.22f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primary,
+                                                MaterialTheme.colorScheme.secondary
+                                            )
+                                        )
+                                    )
+                                    .border(
+                                        1.5.dp,
+                                        Color.White.copy(alpha = 0.5f),
+                                        CircleShape
+                                    )
                                     .clickable { onBack() },
                                 contentAlignment = Alignment.Center
                             ) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 5.dp)
+                                        .fillMaxWidth(0.6f)
+                                        .height(13.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.4f),
+                                                    Color.Transparent
+                                                )
+                                            )
+                                        )
+                                )
                                 Text(
                                     "←",
                                     style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                             }
@@ -220,13 +263,13 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryRow(
-                emoji = "🛡️",
+                glyph = SettingsGlyph.SHIELD,
                 title = stringResource(R.string.cat_permissions),
                 subtitle = stringResource(R.string.cat_permissions_count, enabledPerms),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.PERMISSIONS) }
             CategoryRow(
-                emoji = "📞",
+                glyph = SettingsGlyph.PHONE,
                 title = stringResource(R.string.cat_numbers),
                 subtitle = stringResource(R.string.cat_numbers_count, whitelist.size),
                 modifier = Modifier.weight(1f)
@@ -237,13 +280,13 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryRow(
-                emoji = "📱",
+                glyph = SettingsGlyph.APPS,
                 title = stringResource(R.string.cat_appblock),
                 subtitle = stringResource(R.string.cat_appblock_count, blocked.size),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.APPS) }
             CategoryRow(
-                emoji = "⚙️",
+                glyph = SettingsGlyph.GEAR,
                 title = stringResource(R.string.cat_options),
                 subtitle = stringResource(R.string.cat_options_sub),
                 modifier = Modifier.weight(1f)
@@ -254,20 +297,20 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryRow(
-                emoji = "🕘",
+                glyph = SettingsGlyph.CLOCK,
                 title = stringResource(R.string.cat_history),
                 subtitle = stringResource(R.string.cat_history_count, history.size),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.HISTORY) }
             CategoryRow(
-                emoji = "ℹ️",
+                glyph = SettingsGlyph.INFO,
                 title = stringResource(R.string.cat_about),
                 subtitle = stringResource(R.string.cat_about_sub),
                 modifier = Modifier.weight(1f)
             ) { onSelect(Page.ABOUT) }
         }
         CategoryRow(
-            emoji = "🌐",
+            glyph = SettingsGlyph.GLOBE,
             title = stringResource(R.string.cat_language),
             subtitle = currentLangLabel,
             modifier = Modifier.fillMaxWidth()
@@ -275,22 +318,144 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
     }
 }
 
+private enum class SettingsGlyph { SHIELD, PHONE, APPS, GEAR, CLOCK, INFO, GLOBE }
+
+/** Hand-drawn white glyphs for the settings orbs (48-unit grid, scaled). */
+@Composable
+private fun SettingsGlyphIcon(kind: SettingsGlyph, modifier: Modifier, dark: Color) {
+    Canvas(modifier) {
+        val u = size.width / 48f
+        fun x(v: Float) = v * u
+        fun y(v: Float) = v * u
+        val white = Color.White
+        when (kind) {
+            SettingsGlyph.SHIELD -> {
+                val shield = Path().apply {
+                    moveTo(x(24f), y(5f))
+                    lineTo(x(39f), y(10f))
+                    lineTo(x(39f), y(23f))
+                    cubicTo(x(39f), y(34f), x(32f), y(41f), x(24f), y(44f))
+                    cubicTo(x(16f), y(41f), x(9f), y(34f), x(9f), y(23f))
+                    lineTo(x(9f), y(10f))
+                    close()
+                }
+                drawPath(shield, white)
+                drawPath(
+                    Path().apply {
+                        moveTo(x(17f), y(24f))
+                        lineTo(x(22f), y(29f))
+                        lineTo(x(32f), y(18f))
+                    },
+                    dark,
+                    style = Stroke(width = 3.5f * u, cap = StrokeCap.Round)
+                )
+            }
+            SettingsGlyph.PHONE -> {
+                drawRoundRect(
+                    white,
+                    topLeft = Offset(x(16f), y(6f)),
+                    size = Size(x(16f), y(36f)),
+                    cornerRadius = CornerRadius(x(4f), x(4f))
+                )
+                drawLine(
+                    dark, Offset(x(21f), y(11f)), Offset(x(27f), y(11f)),
+                    strokeWidth = 2.5f * u, cap = StrokeCap.Round
+                )
+                drawCircle(dark, radius = x(1.8f), center = Offset(x(24f), y(37f)))
+            }
+            SettingsGlyph.APPS -> {
+                val cell = x(13f)
+                val spots = listOf(
+                    Offset(x(9f), y(9f)), Offset(x(26f), y(9f)),
+                    Offset(x(9f), y(26f)), Offset(x(26f), y(26f))
+                )
+                spots.forEach { p ->
+                    drawRoundRect(
+                        white,
+                        topLeft = p,
+                        size = Size(cell, cell),
+                        cornerRadius = CornerRadius(x(4f), x(4f))
+                    )
+                }
+            }
+            SettingsGlyph.GEAR -> {
+                for (i in 0 until 8) {
+                    val angle = i * 45f
+                    withTransform({
+                        rotate(angle, Offset(x(24f), y(24f)))
+                    }) {
+                        drawRoundRect(
+                            white,
+                            topLeft = Offset(x(21f), y(4f)),
+                            size = Size(x(6f), y(10f)),
+                            cornerRadius = CornerRadius(x(2f), x(2f))
+                        )
+                    }
+                }
+                drawCircle(white, radius = x(9f), center = Offset(x(24f), y(24f)))
+                drawCircle(dark, radius = x(3.2f), center = Offset(x(24f), y(24f)))
+            }
+            SettingsGlyph.CLOCK -> {
+                drawCircle(
+                    white, radius = x(19f), center = Offset(x(24f), y(24f)),
+                    style = Stroke(width = 3.5f * u)
+                )
+                drawLine(
+                    white, Offset(x(24f), y(24f)), Offset(x(24f), y(13f)),
+                    strokeWidth = 3.5f * u, cap = StrokeCap.Round
+                )
+                drawLine(
+                    white, Offset(x(24f), y(24f)), Offset(x(31f), y(28f)),
+                    strokeWidth = 3.5f * u, cap = StrokeCap.Round
+                )
+            }
+            SettingsGlyph.INFO -> {
+                drawCircle(white, radius = x(19f), center = Offset(x(24f), y(24f)))
+                drawCircle(dark, radius = x(2.6f), center = Offset(x(24f), y(16f)))
+                drawRoundRect(
+                    dark,
+                    topLeft = Offset(x(22.2f), y(22f)),
+                    size = Size(x(3.6f), y(12f)),
+                    cornerRadius = CornerRadius(x(1.8f), x(1.8f))
+                )
+            }
+            SettingsGlyph.GLOBE -> {
+                drawCircle(
+                    white, radius = x(19f), center = Offset(x(24f), y(24f)),
+                    style = Stroke(width = 3f * u)
+                )
+                drawOval(
+                    white,
+                    topLeft = Offset(x(15f), y(5f)),
+                    size = Size(x(18f), y(38f)),
+                    style = Stroke(width = 2.5f * u)
+                )
+                drawLine(
+                    white, Offset(x(5f), y(24f)), Offset(x(43f), y(24f)),
+                    strokeWidth = 2.5f * u
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun CategoryRow(
-    emoji: String,
+    glyph: SettingsGlyph,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     // Each category gets its own nebula orb colour (violet/cyan/magenta/…).
-    val orb = when (emoji) {
-        "🛡️" -> Color(0xFF8B5CF6) to Color(0xFF4C1D95)
-        "📞" -> Color(0xFF38BDF8) to Color(0xFF075985)
-        "📱" -> Color(0xFFE879F9) to Color(0xFF86198F)
-        "⚙️" -> Color(0xFF818CF8) to Color(0xFF3730A3)
-        "🕘" -> Color(0xFF2DD4BF) to Color(0xFF115E59)
-        else -> Color(0xFFF472B6) to Color(0xFF9D174D)
+    val orb = when (glyph) {
+        SettingsGlyph.SHIELD -> Color(0xFF8B5CF6) to Color(0xFF4C1D95)
+        SettingsGlyph.PHONE -> Color(0xFF38BDF8) to Color(0xFF075985)
+        SettingsGlyph.APPS -> Color(0xFFE879F9) to Color(0xFF86198F)
+        SettingsGlyph.GEAR -> Color(0xFF818CF8) to Color(0xFF3730A3)
+        SettingsGlyph.CLOCK -> Color(0xFF2DD4BF) to Color(0xFF115E59)
+        SettingsGlyph.INFO -> Color(0xFFF472B6) to Color(0xFF9D174D)
+        SettingsGlyph.GLOBE -> Color(0xFFFB7185) to Color(0xFF9F1239)
     }
     Box(
         modifier = modifier
@@ -319,7 +484,7 @@ private fun CategoryRow(
                     .background(Brush.radialGradient(listOf(orb.first, orb.second))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                SettingsGlyphIcon(glyph, Modifier.size(25.dp), orb.second)
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -1098,46 +1263,74 @@ private fun UninstallProtectionCard() {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.uninst_code_label),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            // The code itself is never shown again after first open — the
+            // owner saved/copied it at onboarding. Here it is only entered.
+            OutlinedTextField(
+                value = entered,
+                onValueChange = { entered = it; error = null },
+                label = { Text(stringResource(R.string.uninst_paste_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = TextStyle(fontFamily = FontFamily.Monospace)
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                            RoundedCornerShape(18.dp)
-                        )
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center
+                NebulaGradientButton(
+                    text = stringResource(R.string.uninst_paste),
+                    modifier = Modifier.weight(1f),
+                    muted = true
                 ) {
-                    Text(
-                        code,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 22.sp,
-                        letterSpacing = 3.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    clipboard.getText()?.text?.let {
+                        entered = it.trim()
+                        error = null
+                    }
                 }
                 NebulaGradientButton(
-                    text = stringResource(
-                        if (copied) R.string.onboard_copied else R.string.onboard_copy
-                    )
+                    text = stringResource(R.string.uninst_btn),
+                    modifier = Modifier.weight(1f),
+                    enabled = entered.isNotBlank(),
+                    danger = true
                 ) {
-                    clipboard.setText(AnnotatedString(code))
-                    copied = true
+                    if (entered.trim().uppercase() == code.trim().uppercase()) {
+                        if (Store.session.value != null) {
+                            SessionManager.release(context, "uninstall")
+                        }
+                        SessionManager.showOwnLauncherIcon(context)
+                        try {
+                            val dpm = context.getSystemService(
+                                Context.DEVICE_POLICY_SERVICE
+                            ) as DevicePolicyManager
+                            val admin = ComponentName(
+                                context, FocusLockAdmin::class.java
+                            )
+                            if (dpm.isAdminActive(admin)) {
+                                dpm.removeActiveAdmin(admin)
+                            }
+                        } catch (_: Exception) {
+                        }
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_DELETE,
+                                    Uri.parse("package:${context.packageName}")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    } else {
+                        error = context.getString(R.string.uninst_wrong)
+                    }
                 }
+            }
+            error?.let { msg ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

@@ -182,7 +182,7 @@
     <string name="onboard_copied">Kopiert ✓</string>
     <string name="onboard_continue">Weiter</string>
     <string name="onboard_protect">Deinstallationsschutz einschalten</string>
-    <string name="onboard_protect_note">Optionale Geräteadmin-Sperre: blockiert die Deinstallation aus den Systemeinstellungen, bis der Admin dort deaktiviert wird.</string>
+    <string name="onboard_protect_note">Geräteadmin-Sperre: Android verweigert die Deinstallation von Focus aus den Einstellungen, bis der Code in der App eingegeben wird.</string>
     <string name="admin_policy_desc">Blockiert die Deinstallation, bis dein Focus-Deinstallationscode in der App eingegeben wird.</string>
     <string name="uninst_section_title">Deinstallationsschutz</string>
     <string name="uninst_status_on">Schutz ist AN — Deinstallation blockiert</string>
@@ -192,7 +192,7 @@
     <string name="uninst_paste">Einfügen</string>
     <string name="uninst_btn">Focus deinstallieren</string>
     <string name="uninst_wrong">Dieser Code stimmt nicht überein. Kopiere den Code oben und füge ihn erneut ein.</string>
-    <string name="uninst_note">Jederzeit über Systemeinstellungen → Apps → Focus deinstallieren. Schutz EIN blockiert das, bis der Admin in den Systemeinstellungen deaktiviert wird; hier ist kein Code nötig.</string>
+    <string name="uninst_note">Frustrationsbremse: Bevor du in den Systemeinstellungen deaktivierst oder deinstallierst, füge hier zuerst deinen Code ein — das entfernt den Schutz und öffnet die Deinstallation. Ohne Code bleibt Focus installiert.</string>
     <string name="uninst_protect_btn">EINSCHALTEN</string>
     <string name="onboard_gate_title">Deinstallationsschutz einschalten?</string>
     <string name="onboard_gate_body">Ohne ihn kann jeder Focus mit zwei Taps vom Startbildschirm deinstallieren — ganz ohne Code. Schalte den Schutz EIN, und Android selbst blockiert die Deinstallation, bis der Code hier eingegeben wird.</string>
@@ -206,4 +206,5 @@
     <string name="rescue_on">Lauscht jetzt</string>
     <string name="rescue_off">Aus</string>
     <string name="rescue_notif">Admin-Rettung lauscht</string>
+    <string name="guard_back_hint">Drücke Zurück, um diesen Bildschirm zu verlassen.</string>
 </resources>
