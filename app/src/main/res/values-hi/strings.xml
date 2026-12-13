@@ -194,4 +194,8 @@
     <string name="uninst_wrong">वह कोड match नहीं करता। ऊपर वाला कोड कॉपी करके फिर paste करें।</string>
     <string name="uninst_note">Frustration breaker: uninstall के लिए आपका कोड चाहिए। सुरक्षा चालू होने पर भी Android Settings से admin बंद किया जा सकता है — यह एक pause बटन है, अभेद्य तिजोरी नहीं।</string>
     <string name="uninst_protect_btn">चालू करें</string>
+    <string name="onboard_gate_title">Uninstall सुरक्षा चालू करें?</string>
+    <string name="onboard_gate_body">इसके बिना कोई भी home screen से दो tap में Focus uninstall कर सकता है — कोई कोड नहीं चाहिए। सुरक्षा चालू करें, और Android खुद uninstall तब तक block करेगा जब तक यहाँ कोड न डाला जाए।</string>
+    <string name="onboard_gate_later">अभी नहीं</string>
+    <string name="admin_disable_warning">Frustration shield: deactivate करने से कोई भी बिना आपके कोड के Focus uninstall कर सकेगा। इसके बजाय ऐप के अंदर Settings → Options → Uninstall सुरक्षा का उपयोग करें।</string>
 </resources>

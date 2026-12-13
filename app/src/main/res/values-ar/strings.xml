@@ -194,4 +194,8 @@
     <string name="uninst_wrong">هذا الرمز لا يتطابق. انسخ الرمز أعلاه والصقه مرة أخرى.</string>
     <string name="uninst_note">كابح للإحباط: إلغاء التثبيت يحتاج رمزك. حتى مع الحماية مفعّلة، يمكن لإعدادات Android تعطيل المسؤول — هذا زر إيقاف مؤقت، لا خزنة محكمة.</string>
     <string name="uninst_protect_btn">تشغيل</string>
+    <string name="onboard_gate_title">تشغيل حماية إلغاء التثبيت؟</string>
+    <string name="onboard_gate_body">بدونها يمكن لأي شخص إلغاء تثبيت Focus بنقرتين من الشاشة الرئيسية — دون رمز. شغّل الحماية، وسيحظر Android نفسه إلغاء التثبيت حتى يتم إدخال الرمز هنا.</string>
+    <string name="onboard_gate_later">ليس الآن</string>
+    <string name="admin_disable_warning">درع الإحباط: التعطيل يسمح لأي شخص بإلغاء تثبيت Focus دون رمزك. استخدم بدلًا من ذلك الإعدادات → الخيارات → حماية إلغاء التثبيت داخل التطبيق.</string>
 </resources>

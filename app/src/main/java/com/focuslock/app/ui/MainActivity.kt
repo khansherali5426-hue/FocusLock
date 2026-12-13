@@ -30,6 +30,18 @@ import com.focuslock.app.lockdown.Store
  * the process was dead is released immediately so the front page never shows
  * a stale "active" state.
  */
+internal fun isProtectionOn(context: Context): Boolean = try {
+    val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
+        as android.app.admin.DevicePolicyManager
+    dpm.isAdminActive(
+        android.content.ComponentName(
+            context, com.focuslock.app.admin.FocusLockAdmin::class.java
+        )
+    )
+} catch (_: Exception) {
+    false
+}
+
 class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
@@ -96,7 +108,10 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var showOnboarding by remember {
-                    mutableStateOf(!Store.codeOnboardingDone.value)
+                    mutableStateOf(
+                        !Store.codeOnboardingDone.value ||
+                            !isProtectionOn(this@MainActivity.applicationContext)
+                    )
                 }
                 if (showOnboarding) {
                     OnboardingScreen(onDone = {

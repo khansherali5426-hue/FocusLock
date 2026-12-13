@@ -194,4 +194,8 @@
     <string name="uninst_wrong">Ce code ne correspond pas. Copiez le code ci-dessus et recollez-le.</string>
     <string name="uninst_note">Anti-frustration : désinstaller demande votre code. Même protection activée, les Réglages Android peuvent désactiver l\'administrateur — c\'est un bouton pause, pas un coffre inviolable.</string>
     <string name="uninst_protect_btn">ACTIVER</string>
+    <string name="onboard_gate_title">Activer la protection de désinstallation ?</string>
+    <string name="onboard_gate_body">Sans elle, n’importe qui peut désinstaller Focus en deux touches depuis l’écran d’accueil — sans code. Activez la protection et Android lui-même bloquera la désinstallation tant que le code n’est pas saisi ici.</string>
+    <string name="onboard_gate_later">Pas maintenant</string>
+    <string name="admin_disable_warning">Bouclier anti-frustration : désactiver permet de désinstaller Focus sans votre code. Utilisez plutôt Réglages → Options → Protection de désinstallation dans l\'app.</string>
 </resources>

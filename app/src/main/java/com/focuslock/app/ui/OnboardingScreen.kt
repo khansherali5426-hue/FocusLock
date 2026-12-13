@@ -19,10 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.focuslock.app.R
 import com.focuslock.app.admin.FocusLockAdmin
 import com.focuslock.app.lockdown.Store
+import kotlinx.coroutines.delay
 
 /**
  * Sends the user to the system Device Admin activation screen. While the
@@ -73,6 +76,14 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val code by Store.uninstallCode.collectAsState()
     var copied by remember { mutableStateOf(false) }
+    var adminActive by remember { mutableStateOf(false) }
+    var showGate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            adminActive = isProtectionOn(context)
+            delay(1000)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -147,7 +158,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 text = stringResource(R.string.onboard_continue),
                 modifier = Modifier.fillMaxWidth(),
                 muted = true,
-                onClick = onDone
+                onClick = { if (adminActive) onDone() else showGate = true }
             )
             Spacer(Modifier.height(14.dp))
             TextButton(onClick = { requestDeviceAdminProtection(context) }) {
@@ -163,6 +174,25 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(24.dp))
+        }
+
+        if (showGate) {
+            AlertDialog(
+                onDismissRequest = { showGate = false },
+                title = { Text(stringResource(R.string.onboard_gate_title)) },
+                text = { Text(stringResource(R.string.onboard_gate_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showGate = false
+                        requestDeviceAdminProtection(context)
+                    }) { Text(stringResource(R.string.uninst_protect_btn)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showGate = false }) {
+                        Text(stringResource(R.string.onboard_gate_later))
+                    }
+                }
+            )
         }
     }
 }

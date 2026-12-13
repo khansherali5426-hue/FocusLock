@@ -207,4 +207,8 @@
     <string name="uninst_wrong">That code does not match. Copy the code above and paste it again.</string>
     <string name="uninst_note">Frustration breaker: uninstalling needs your code. Even with protection on, Android system Settings can deactivate the admin — this is a pause button, not a lock-proof vault.</string>
     <string name="uninst_protect_btn">Turn ON</string>
+    <string name="onboard_gate_title">Turn on uninstall protection?</string>
+    <string name="onboard_gate_body">Without it, anyone can uninstall Focus in two taps from the home screen — no code needed. Turn protection ON, and Android itself will block uninstall until the code is entered here.</string>
+    <string name="onboard_gate_later">Not now</string>
+    <string name="admin_disable_warning">Frustration shield: deactivating lets anyone uninstall Focus without your code. Use Settings → Options → Uninstall protection inside the app instead.</string>
 </resources>

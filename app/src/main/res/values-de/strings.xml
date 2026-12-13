@@ -194,4 +194,8 @@
     <string name="uninst_wrong">Dieser Code stimmt nicht überein. Kopiere den Code oben und füge ihn erneut ein.</string>
     <string name="uninst_note">Frustrationsbremse: Deinstallation braucht deinen Code. Selbst mit Schutz AN kann Android in den Einstellungen den Admin deaktivieren — das ist eine Pausentaste, kein unknackbarer Tresor.</string>
     <string name="uninst_protect_btn">EINSCHALTEN</string>
+    <string name="onboard_gate_title">Deinstallationsschutz einschalten?</string>
+    <string name="onboard_gate_body">Ohne ihn kann jeder Focus mit zwei Taps vom Startbildschirm deinstallieren — ganz ohne Code. Schalte den Schutz EIN, und Android selbst blockiert die Deinstallation, bis der Code hier eingegeben wird.</string>
+    <string name="onboard_gate_later">Nicht jetzt</string>
+    <string name="admin_disable_warning">Frustrationsschild: Deaktivieren erlaubt jedem, Focus ohne deinen Code zu deinstallieren. Nutze stattdessen Einstellungen → Optionen → Deinstallationsschutz in der App.</string>
 </resources>
