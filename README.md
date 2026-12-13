@@ -4,7 +4,7 @@ A strict, timer-based focus lockdown for Android. Two modes:
 
 1. **Full phone lockdown** — the whole phone goes dead for the chosen timer:
    touch, keys, apps, notifications, everything. Only numbers from your
-   emergency whitelist (minimum 5) can call in, and there is no stop button.
+   emergency whitelist (minimum 1) can call in, and there is no stop button.
    When the timer reaches zero the phone releases itself.
 2. **App block** — selected apps (Instagram, YouTube, Facebook, …) and
    FocusLock itself are hidden for the timer. Opening one of them bounces
@@ -52,8 +52,8 @@ Open the app → **Permissions** card → grant in this order:
 | Battery optimization exemption | keeps the timer alive in Doze |
 | Device admin | locks the screen the moment a full lockdown starts |
 
-The **Start** button stays disabled until the whitelist has 5 numbers and the
-Shield is enabled.
+The **Start** button stays disabled until the whitelist has at least 1 number
+and the Shield is running.
 
 ## Tier 1 vs Tier 2 (honest limitations)
 

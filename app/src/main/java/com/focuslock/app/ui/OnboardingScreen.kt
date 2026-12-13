@@ -76,14 +76,6 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val code by Store.uninstallCode.collectAsState()
     var copied by remember { mutableStateOf(false) }
-    var adminActive by remember { mutableStateOf(false) }
-    var showGate by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            adminActive = isProtectionOn(context)
-            delay(1000)
-        }
-    }
 
     Box(
         modifier = Modifier
@@ -158,7 +150,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 text = stringResource(R.string.onboard_continue),
                 modifier = Modifier.fillMaxWidth(),
                 muted = true,
-                onClick = { if (adminActive) onDone() else showGate = true }
+                onClick = onDone
             )
             Spacer(Modifier.height(14.dp))
             TextButton(onClick = { requestDeviceAdminProtection(context) }) {
@@ -174,25 +166,6 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(24.dp))
-        }
-
-        if (showGate) {
-            AlertDialog(
-                onDismissRequest = { showGate = false },
-                title = { Text(stringResource(R.string.onboard_gate_title)) },
-                text = { Text(stringResource(R.string.onboard_gate_body)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showGate = false
-                        requestDeviceAdminProtection(context)
-                    }) { Text(stringResource(R.string.uninst_protect_btn)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showGate = false }) {
-                        Text(stringResource(R.string.onboard_gate_later))
-                    }
-                }
-            )
         }
     }
 }

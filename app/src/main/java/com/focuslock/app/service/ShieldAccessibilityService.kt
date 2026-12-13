@@ -90,7 +90,9 @@ class ShieldAccessibilityService : AccessibilityService() {
                     delay(5000)
                 }
             }
-            startProtector()
+            // (Settings-guard protector removed in v1.14: it could latch
+            // over the screen with no escape. System Settings stays freely
+            // accessible; uninstall protection is optional device-admin.)
 
             // Re-assert an existing session the moment the service comes up
             // (service restart, reboot, user toggled it in Settings). Done

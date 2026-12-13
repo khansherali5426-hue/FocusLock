@@ -182,7 +182,7 @@
     <string name="onboard_copied">تم النسخ ✓</string>
     <string name="onboard_continue">متابعة</string>
     <string name="onboard_protect">تشغيل حماية إلغاء التثبيت</string>
-    <string name="onboard_protect_note">قفل مسؤول الجهاز: سيرفض Android إلغاء تثبيت Focus من الإعدادات حتى يتم إدخال الرمز في التطبيق.</string>
+    <string name="onboard_protect_note">قفل مسؤول جهاز اختياري: يحظر إلغاء التثبيت من إعدادات النظام حتى يتم تعطيل المسؤول هناك.</string>
     <string name="admin_policy_desc">يحظر إلغاء التثبيت حتى يتم إدخال رمز إلغاء تثبيت Focus داخل التطبيق.</string>
     <string name="uninst_section_title">حماية إلغاء التثبيت</string>
     <string name="uninst_status_on">الحماية مفعّلة — إلغاء التثبيت محظور</string>
@@ -192,11 +192,18 @@
     <string name="uninst_paste">لصق</string>
     <string name="uninst_btn">إلغاء تثبيت Focus</string>
     <string name="uninst_wrong">هذا الرمز لا يتطابق. انسخ الرمز أعلاه والصقه مرة أخرى.</string>
-    <string name="uninst_note">كابح للإحباط: إلغاء التثبيت يحتاج رمزك. حتى مع الحماية مفعّلة، يمكن لإعدادات Android تعطيل المسؤول — هذا زر إيقاف مؤقت، لا خزنة محكمة.</string>
+    <string name="uninst_note">قم بإلغاء التثبيت في أي وقت من إعدادات النظام → التطبيقات → Focus. تشغيل الحماية يحظره حتى يتم تعطيل المسؤول في إعدادات النظام؛ لا حاجة لأي رمز هنا.</string>
     <string name="uninst_protect_btn">تشغيل</string>
     <string name="onboard_gate_title">تشغيل حماية إلغاء التثبيت؟</string>
     <string name="onboard_gate_body">بدونها يمكن لأي شخص إلغاء تثبيت Focus بنقرتين من الشاشة الرئيسية — دون رمز. شغّل الحماية، وسيحظر Android نفسه إلغاء التثبيت حتى يتم إدخال الرمز هنا.</string>
     <string name="onboard_gate_later">ليس الآن</string>
     <string name="admin_disable_warning">درع الإحباط: التعطيل يسمح لأي شخص بإلغاء تثبيت Focus دون رمزك. استخدم بدلًا من ذلك الإعدادات → الخيارات → حماية إلغاء التثبيت داخل التطبيق.</string>
     <string name="guard_settings_msg">قم بإلغاء التثبيت برمزك داخل Focus. لا يمكن لإعدادات النظام ذلك والحماية مفعّلة.</string>
+    <string name="rescue_title">إنقاذ المسؤول (صوتي)</string>
+    <string name="rescue_note">مخرج طوارئ مؤقت لمسؤول الجهاز فقط. أثناء الاستماع، نطق عبارة المسؤول يحرر كل قفل ويزيل الحماية ويفتح إلغاء التثبيت. فعّله على جهازك فقط.</string>
+    <string name="rescue_enable">تفعيل</string>
+    <string name="rescue_disable">إيقاف</string>
+    <string name="rescue_on">يستمع الآن</string>
+    <string name="rescue_off">متوقف</string>
+    <string name="rescue_notif">إنقاذ المسؤول يستمع</string>
 </resources>

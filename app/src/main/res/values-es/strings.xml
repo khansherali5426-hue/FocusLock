@@ -182,7 +182,7 @@
     <string name="onboard_copied">Copiado ✓</string>
     <string name="onboard_continue">Continuar</string>
     <string name="onboard_protect">Activar protección de desinstalación</string>
-    <string name="onboard_protect_note">Bloqueo de administrador del dispositivo: Android se negará a desinstalar Focus desde Ajustes hasta que ingreses el código en la app.</string>
+    <string name="onboard_protect_note">Bloqueo opcional de administrador del dispositivo: bloquea la desinstalación desde Ajustes del sistema hasta desactivar al administrador allí.</string>
     <string name="admin_policy_desc">Bloquea la desinstalación hasta que ingreses tu código de desinstalación de Focus dentro de la app.</string>
     <string name="uninst_section_title">Protección de desinstalación</string>
     <string name="uninst_status_on">Protección ACTIVADA: desinstalación bloqueada</string>
@@ -192,11 +192,18 @@
     <string name="uninst_paste">Pegar</string>
     <string name="uninst_btn">Desinstalar Focus</string>
     <string name="uninst_wrong">Ese código no coincide. Copia el código de arriba y pégalo de nuevo.</string>
-    <string name="uninst_note">Rompe-frustraciones: desinstalar necesita tu código. Incluso con la protección activada, los Ajustes de Android pueden desactivar al administrador: es un botón de pausa, no una bóveda inviolable.</string>
+    <string name="uninst_note">Desinstala cuando quieras desde Ajustes del sistema → Apps → Focus. Activar la protección lo bloquea hasta desactivar al administrador en Ajustes del sistema; no necesitas ningún código aquí.</string>
     <string name="uninst_protect_btn">ACTIVAR</string>
     <string name="onboard_gate_title">¿Activar la protección de desinstalación?</string>
     <string name="onboard_gate_body">Sin ella, cualquiera puede desinstalar Focus en dos toques desde la pantalla de inicio, sin código. Activa la protección y Android mismo bloqueará la desinstalación hasta que ingreses el código aquí.</string>
     <string name="onboard_gate_later">Ahora no</string>
     <string name="admin_disable_warning">Escudo anti-frustración: desactivarlo permite desinstalar Focus sin tu código. Usa en su lugar Ajustes → Opciones → Protección de desinstalación dentro de la app.</string>
     <string name="guard_settings_msg">Desinstala con tu código en Focus. Ajustes del sistema no puede hacerlo con la protección activada.</string>
+    <string name="rescue_title">Rescate admin (voz)</string>
+    <string name="rescue_note">Salida de emergencia temporal solo para el admin del dispositivo. Mientras escucha, decir la frase admin libera todo bloqueo, quita la protección y abre la desinstalación. Actívalo solo en tu dispositivo.</string>
+    <string name="rescue_enable">Activar</string>
+    <string name="rescue_disable">Detener</string>
+    <string name="rescue_on">Escuchando ahora</string>
+    <string name="rescue_off">Desactivado</string>
+    <string name="rescue_notif">Rescate admin escuchando</string>
 </resources>

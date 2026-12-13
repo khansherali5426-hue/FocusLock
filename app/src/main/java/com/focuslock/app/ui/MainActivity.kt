@@ -109,22 +109,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var showOnboarding by remember {
-                    mutableStateOf(
-                        !Store.codeOnboardingDone.value ||
-                            !isProtectionOn(this@MainActivity.applicationContext)
-                    )
-                }
-                // If protection gets switched off while the app sits in the
-                // background, the code screen comes back within seconds.
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        if (Store.session.value == null &&
-                            !isProtectionOn(this@MainActivity.applicationContext)
-                        ) {
-                            showOnboarding = true
-                        }
-                        delay(2000)
-                    }
+                    mutableStateOf(!Store.codeOnboardingDone.value)
                 }
                 if (showOnboarding) {
                     OnboardingScreen(onDone = {

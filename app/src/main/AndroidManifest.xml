@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Admin voice rescue (opt-in): microphone for the emergency phrase listener -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Release alarm survives reboot; session re-engages after restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lock screen countdown uses a full-screen intent notification -->
@@ -95,6 +98,12 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Admin voice rescue (opt-in): emergency phrase releases everything -->
+        <service
+            android:name=".service.RescueVoiceService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Keeps the session alive: countdown notification + exact release alarm -->
         <service

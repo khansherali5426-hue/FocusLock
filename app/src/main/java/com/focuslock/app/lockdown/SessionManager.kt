@@ -30,7 +30,7 @@ import com.focuslock.app.R
 object SessionManager {
 
     private const val ALARM_REQUEST = 1001
-    private const val MIN_WHITELIST = 5
+    private const val MIN_WHITELIST = 1
 
     val requiredWhitelistSize: Int get() = MIN_WHITELIST
 

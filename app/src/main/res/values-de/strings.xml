@@ -182,7 +182,7 @@
     <string name="onboard_copied">Kopiert ✓</string>
     <string name="onboard_continue">Weiter</string>
     <string name="onboard_protect">Deinstallationsschutz einschalten</string>
-    <string name="onboard_protect_note">Geräteadmin-Sperre: Android verweigert die Deinstallation von Focus aus den Einstellungen, bis der Code in der App eingegeben wird.</string>
+    <string name="onboard_protect_note">Optionale Geräteadmin-Sperre: blockiert die Deinstallation aus den Systemeinstellungen, bis der Admin dort deaktiviert wird.</string>
     <string name="admin_policy_desc">Blockiert die Deinstallation, bis dein Focus-Deinstallationscode in der App eingegeben wird.</string>
     <string name="uninst_section_title">Deinstallationsschutz</string>
     <string name="uninst_status_on">Schutz ist AN — Deinstallation blockiert</string>
@@ -192,11 +192,18 @@
     <string name="uninst_paste">Einfügen</string>
     <string name="uninst_btn">Focus deinstallieren</string>
     <string name="uninst_wrong">Dieser Code stimmt nicht überein. Kopiere den Code oben und füge ihn erneut ein.</string>
-    <string name="uninst_note">Frustrationsbremse: Deinstallation braucht deinen Code. Selbst mit Schutz AN kann Android in den Einstellungen den Admin deaktivieren — das ist eine Pausentaste, kein unknackbarer Tresor.</string>
+    <string name="uninst_note">Jederzeit über Systemeinstellungen → Apps → Focus deinstallieren. Schutz EIN blockiert das, bis der Admin in den Systemeinstellungen deaktiviert wird; hier ist kein Code nötig.</string>
     <string name="uninst_protect_btn">EINSCHALTEN</string>
     <string name="onboard_gate_title">Deinstallationsschutz einschalten?</string>
     <string name="onboard_gate_body">Ohne ihn kann jeder Focus mit zwei Taps vom Startbildschirm deinstallieren — ganz ohne Code. Schalte den Schutz EIN, und Android selbst blockiert die Deinstallation, bis der Code hier eingegeben wird.</string>
     <string name="onboard_gate_later">Nicht jetzt</string>
     <string name="admin_disable_warning">Frustrationsschild: Deaktivieren erlaubt jedem, Focus ohne deinen Code zu deinstallieren. Nutze stattdessen Einstellungen → Optionen → Deinstallationsschutz in der App.</string>
     <string name="guard_settings_msg">Deinstalliere mit deinem Code in Focus. Die Systemeinstellungen können das bei aktivem Schutz nicht.</string>
+    <string name="rescue_title">Admin-Rettung (Stimme)</string>
+    <string name="rescue_note">Temporärer Notausstieg nur für den Geräteadmin. Beim Lauschen löst die Admin-Phrase jede Sperre, entfernt den Schutz und öffnet die Deinstallation. Nur auf deinem eigenen Gerät aktivieren.</string>
+    <string name="rescue_enable">Aktivieren</string>
+    <string name="rescue_disable">Stoppen</string>
+    <string name="rescue_on">Lauscht jetzt</string>
+    <string name="rescue_off">Aus</string>
+    <string name="rescue_notif">Admin-Rettung lauscht</string>
 </resources>

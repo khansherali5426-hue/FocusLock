@@ -83,6 +83,7 @@ import com.focuslock.app.lockdown.Store
 import com.focuslock.app.lockdown.WhitelistEntry
 import com.focuslock.app.lockdown.normalizeNumber
 import com.focuslock.app.service.LockdownService
+import com.focuslock.app.service.RescueVoiceService
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -990,6 +991,7 @@ private fun OptionsPage(onBack: () -> Unit) {
         }
 
         UninstallProtectionCard()
+        AdminRescueCard()
     }
 }
 
@@ -1137,73 +1139,79 @@ private fun UninstallProtectionCard() {
                     copied = true
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = entered,
-                onValueChange = { entered = it; error = null },
-                label = { Text(stringResource(R.string.uninst_paste_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+private fun AdminRescueCard() {
+    val context = LocalContext.current
+    var listening by remember { mutableStateOf(RescueVoiceService.isRunning) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            listening = RescueVoiceService.isRunning
+            delay(2000)
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            RescueVoiceService.start(context)
+            listening = true
+        }
+    }
+
+    Card {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.rescue_title),
+                style = MaterialTheme.typography.titleMedium
             )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NebulaGradientButton(
-                    text = stringResource(R.string.uninst_paste),
-                    modifier = Modifier.weight(1f),
-                    muted = true
-                ) {
-                    clipboard.getText()?.text?.let {
-                        entered = it.trim()
-                        error = null
-                    }
-                }
-                NebulaGradientButton(
-                    text = stringResource(R.string.uninst_btn),
-                    modifier = Modifier.weight(1f),
-                    enabled = entered.isNotBlank(),
-                    danger = true
-                ) {
-                    if (entered.trim().uppercase() == code.trim().uppercase()) {
-                        if (Store.session.value != null) {
-                            SessionManager.release(context, "uninstall")
-                        }
-                        SessionManager.showOwnLauncherIcon(context)
-                        try {
-                            val dpm = context.getSystemService(
-                                Context.DEVICE_POLICY_SERVICE
-                            ) as DevicePolicyManager
-                            val admin = ComponentName(
-                                context, FocusLockAdmin::class.java
-                            )
-                            if (dpm.isAdminActive(admin)) {
-                                dpm.removeActiveAdmin(admin)
-                            }
-                        } catch (_: Exception) {
-                        }
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_DELETE,
-                                    Uri.parse("package:${context.packageName}")
-                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                    } else {
-                        error = context.getString(R.string.uninst_wrong)
-                    }
-                }
-            }
-            error?.let { msg ->
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.rescue_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "“I am admin Sher Ali”",
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (listening) "✅" else "❌", modifier = Modifier.width(30.dp))
                 Text(
-                    msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    stringResource(
+                        if (listening) R.string.rescue_on else R.string.rescue_off
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = {
+                    if (listening) {
+                        RescueVoiceService.stop(context)
+                        listening = false
+                    } else if (ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        RescueVoiceService.start(context)
+                        listening = true
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }) {
+                    Text(
+                        stringResource(
+                            if (listening) R.string.rescue_disable
+                            else R.string.rescue_enable
+                        )
+                    )
+                }
             }
         }
     }
