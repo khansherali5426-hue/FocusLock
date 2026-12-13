@@ -198,4 +198,5 @@
     <string name="onboard_gate_body">Sans elle, n’importe qui peut désinstaller Focus en deux touches depuis l’écran d’accueil — sans code. Activez la protection et Android lui-même bloquera la désinstallation tant que le code n’est pas saisi ici.</string>
     <string name="onboard_gate_later">Pas maintenant</string>
     <string name="admin_disable_warning">Bouclier anti-frustration : désactiver permet de désinstaller Focus sans votre code. Utilisez plutôt Réglages → Options → Protection de désinstallation dans l\'app.</string>
+    <string name="guard_settings_msg">Désinstallez avec votre code dans Focus. Les Réglages système ne peuvent pas le faire tant que la protection est active.</string>
 </resources>

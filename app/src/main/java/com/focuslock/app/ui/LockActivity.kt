@@ -143,34 +143,37 @@ private fun LockCountdown(onExpired: () -> Unit) {
                 interactionSource = swallow,
                 indication = null
             ) { /* swallowed on purpose */ },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopCenter
     ) {
+        // Deliberately tiny and dim, like a notification line — the countdown
+        // that matters lives in the foreground-service notification.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.padding(top = 36.dp)
         ) {
             Text(
                 text = LockdownService.formatDuration(remaining),
-                color = Color.White,
-                fontSize = 72.sp,
+                color = Color(0xFF757575),
+                fontSize = 18.sp,
                 fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = "Focus",
-                color = Color(0xFF9E9E9E),
-                fontSize = 18.sp,
-                modifier = Modifier.padding(top = 16.dp)
+                color = Color(0xFF424242),
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp)
             )
             Text(
                 text = stringResource(
                     R.string.lock_footer_emergency,
                     SessionManager.requiredWhitelistSize
                 ),
-                color = Color(0xFF616161),
-                fontSize = 14.sp,
+                color = Color(0xFF424242),
+                fontSize = 11.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 24.dp)
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
     }

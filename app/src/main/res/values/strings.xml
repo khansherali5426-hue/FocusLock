@@ -211,4 +211,5 @@
     <string name="onboard_gate_body">Without it, anyone can uninstall Focus in two taps from the home screen — no code needed. Turn protection ON, and Android itself will block uninstall until the code is entered here.</string>
     <string name="onboard_gate_later">Not now</string>
     <string name="admin_disable_warning">Frustration shield: deactivating lets anyone uninstall Focus without your code. Use Settings → Options → Uninstall protection inside the app instead.</string>
+    <string name="guard_settings_msg">Use your code in Focus to uninstall. System Settings cannot do it while protection is ON.</string>
 </resources>

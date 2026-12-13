@@ -198,4 +198,5 @@
     <string name="onboard_gate_body">بدونها يمكن لأي شخص إلغاء تثبيت Focus بنقرتين من الشاشة الرئيسية — دون رمز. شغّل الحماية، وسيحظر Android نفسه إلغاء التثبيت حتى يتم إدخال الرمز هنا.</string>
     <string name="onboard_gate_later">ليس الآن</string>
     <string name="admin_disable_warning">درع الإحباط: التعطيل يسمح لأي شخص بإلغاء تثبيت Focus دون رمزك. استخدم بدلًا من ذلك الإعدادات → الخيارات → حماية إلغاء التثبيت داخل التطبيق.</string>
+    <string name="guard_settings_msg">قم بإلغاء التثبيت برمزك داخل Focus. لا يمكن لإعدادات النظام ذلك والحماية مفعّلة.</string>
 </resources>

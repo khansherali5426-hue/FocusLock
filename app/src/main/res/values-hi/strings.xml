@@ -198,4 +198,5 @@
     <string name="onboard_gate_body">इसके बिना कोई भी home screen से दो tap में Focus uninstall कर सकता है — कोई कोड नहीं चाहिए। सुरक्षा चालू करें, और Android खुद uninstall तब तक block करेगा जब तक यहाँ कोड न डाला जाए।</string>
     <string name="onboard_gate_later">अभी नहीं</string>
     <string name="admin_disable_warning">Frustration shield: deactivate करने से कोई भी बिना आपके कोड के Focus uninstall कर सकेगा। इसके बजाय ऐप के अंदर Settings → Options → Uninstall सुरक्षा का उपयोग करें।</string>
+    <string name="guard_settings_msg">Uninstall के लिए Focus में अपना कोड डालें। सुरक्षा चालू रहते हुए system Settings से यह नहीं होगा।</string>
 </resources>

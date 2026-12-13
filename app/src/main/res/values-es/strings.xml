@@ -198,4 +198,5 @@
     <string name="onboard_gate_body">Sin ella, cualquiera puede desinstalar Focus en dos toques desde la pantalla de inicio, sin código. Activa la protección y Android mismo bloqueará la desinstalación hasta que ingreses el código aquí.</string>
     <string name="onboard_gate_later">Ahora no</string>
     <string name="admin_disable_warning">Escudo anti-frustración: desactivarlo permite desinstalar Focus sin tu código. Usa en su lugar Ajustes → Opciones → Protección de desinstalación dentro de la app.</string>
+    <string name="guard_settings_msg">Desinstala con tu código en Focus. Ajustes del sistema no puede hacerlo con la protección activada.</string>
 </resources>

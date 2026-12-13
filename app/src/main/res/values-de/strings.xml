@@ -198,4 +198,5 @@
     <string name="onboard_gate_body">Ohne ihn kann jeder Focus mit zwei Taps vom Startbildschirm deinstallieren — ganz ohne Code. Schalte den Schutz EIN, und Android selbst blockiert die Deinstallation, bis der Code hier eingegeben wird.</string>
     <string name="onboard_gate_later">Nicht jetzt</string>
     <string name="admin_disable_warning">Frustrationsschild: Deaktivieren erlaubt jedem, Focus ohne deinen Code zu deinstallieren. Nutze stattdessen Einstellungen → Optionen → Deinstallationsschutz in der App.</string>
+    <string name="guard_settings_msg">Deinstalliere mit deinem Code in Focus. Die Systemeinstellungen können das bei aktivem Schutz nicht.</string>
 </resources>

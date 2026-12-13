@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import com.focuslock.app.lockdown.Mode
 import com.focuslock.app.lockdown.SessionManager
@@ -59,6 +60,7 @@ class ShieldAccessibilityService : AccessibilityService() {
     private var watchdogJob: Job? = null
     private var lastMarkPkg: String? = null
     private var lastMarkAt = 0L
+    private var guardCover = false
 
     override fun onServiceConnected() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -88,6 +90,7 @@ class ShieldAccessibilityService : AccessibilityService() {
                     delay(5000)
                 }
             }
+            startProtector()
 
             // Re-assert an existing session the moment the service comes up
             // (service restart, reboot, user toggled it in Settings). Done
@@ -331,11 +334,17 @@ class ShieldAccessibilityService : AccessibilityService() {
             lastMarkAt = nowT
             Store.markBlocked(pkg)
         }
+        showCoverText(label, guard = false)
+    }
+
+    /** Shared cover window for blocked-app covers and settings-guard covers. */
+    private fun showCoverText(label: String, guard: Boolean) {
         val existing = coverView
-        if (existing != null) {
+        if (existing != null && guardCover == guard) {
             (existing as? TextView)?.text = label
             return
         }
+        if (existing != null) removeCover()
         val tv = TextView(this).apply {
             setTextColor(0xFFFFFFFF.toInt())
             textSize = 20f
@@ -358,14 +367,99 @@ class ShieldAccessibilityService : AccessibilityService() {
         try {
             windowManager.addView(tv, params)
             coverView = tv
+            guardCover = guard
         } catch (t: Throwable) {
-            com.focuslock.app.FocusLockApp.logError("showCover", t)
+            com.focuslock.app.FocusLockApp.logError("showCoverText", t)
+        }
+    }
+
+    private fun removeGuardCover() {
+        if (!guardCover) return
+        guardCover = false
+        removeCover()
+    }
+
+    private fun isAdminOn(): Boolean = try {
+        val dpm = getSystemService(DEVICE_POLICY_SERVICE)
+            as android.app.admin.DevicePolicyManager
+        dpm.isAdminActive(
+            android.content.ComponentName(
+                this, com.focuslock.app.admin.FocusLockAdmin::class.java
+            )
+        )
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * Outside any session, while uninstall protection is ON, watch for the
+     * exact system screens that bypass the in-app code gate (Settings app
+     * info / device-admin deactivation, launcher uninstall menus for Focus).
+     * Cover + bounce home before the destructive button can be tapped.
+     * The code path inside Focus remains the only way to uninstall.
+     */
+    private fun startProtector() {
+        scope.launch {
+            while (true) {
+                if (Store.session.value != null) {
+                    removeGuardCover()
+                } else if (isAdminOn()) {
+                    val pkg = foregroundPackage()
+                    if (pkg in WATCHED_PACKAGES && dangerScreenVisible()) {
+                        showCoverText(
+                            getString(com.focuslock.app.R.string.guard_settings_msg),
+                            guard = true
+                        )
+                        bounceHome(250)
+                    } else {
+                        removeGuardCover()
+                    }
+                } else {
+                    removeGuardCover()
+                }
+                delay(300)
+            }
+        }
+    }
+
+    private fun dangerScreenVisible(): Boolean {
+        val root = try {
+            @Suppress("DEPRECATION")
+            rootInActiveWindow
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        val texts = mutableListOf<String>()
+        collectTexts(root, texts, 0)
+        val joined = texts.joinToString(" ").lowercase()
+        val mentionsFocus = "focus" in joined
+        val danger = listOf("uninstall", "deactivate", "device admin")
+            .any { it in joined }
+        return mentionsFocus && danger
+    }
+
+    private fun collectTexts(
+        node: AccessibilityNodeInfo?,
+        out: MutableList<String>,
+        depth: Int
+    ) {
+        if (node == null || depth > 14 || out.size > 400) return
+        try {
+            node.text?.toString()?.let { if (it.isNotBlank()) out.add(it) }
+            node.contentDescription?.toString()?.let {
+                if (it.isNotBlank()) out.add(it)
+            }
+            for (i in 0 until node.childCount) {
+                collectTexts(node.getChild(i), out, depth + 1)
+            }
+        } catch (_: Exception) {
         }
     }
 
     private fun removeCover() {
         val view = coverView ?: return
         coverView = null
+        guardCover = false
         try {
             windowManager.removeView(view)
         } catch (_: Exception) {
@@ -451,4 +545,15 @@ class ShieldAccessibilityService : AccessibilityService() {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** System surfaces where Focus can be deactivated/uninstalled. */
+        val WATCHED_PACKAGES = setOf(
+            "com.android.settings",
+            "com.miui.home",
+            "com.google.android.apps.nexuslauncher",
+            "com.google.android.apps.pixel.launcher",
+            "com.android.launcher3"
+        )
+    }
 }
