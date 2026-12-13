@@ -401,7 +401,7 @@ class ShieldAccessibilityService : AccessibilityService() {
     private fun startProtector() {
         scope.launch {
             var shownAt = 0L
-            var hideUntil = 0L
+            var cooldownUntil = 0L
             while (true) {
                 val now = SystemClock.elapsedRealtime()
                 val danger = Store.session.value == null &&
@@ -410,16 +410,19 @@ class ShieldAccessibilityService : AccessibilityService() {
                     removeGuardCover()
                     shownAt = 0L
                 } else if (guardCover) {
-                    // Bounded cycle: cover 4s, reveal 0.7s (Back always
-                    // works — the cover window is non-focusable), repeat
-                    // only while the danger screen stays in front.
+                    // Continuous while the danger screen is in front (app-info
+                    // Uninstall button / confirm dialog / deactivate screen):
+                    // taps are eaten, but the cover window is non-focusable,
+                    // so system Back always works and leaves the danger
+                    // screen — which then clears the danger and the cover.
+                    // 30s failsafe: never latch forever.
                     if (shownAt == 0L) shownAt = now
-                    if (now - shownAt > 4000L) {
+                    if (now - shownAt > 30000L) {
                         removeGuardCover()
                         shownAt = 0L
-                        hideUntil = now + 700L
+                        cooldownUntil = now + 2000L
                     }
-                } else if (now >= hideUntil) {
+                } else if (now >= cooldownUntil) {
                     showCoverText(
                         getString(com.focuslock.app.R.string.guard_settings_msg) +
                             "\n" +
