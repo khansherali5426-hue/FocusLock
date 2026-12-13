@@ -248,6 +248,7 @@ private fun MainPage(onBack: () -> Unit, onSelect: (Page) -> Unit) {
     val enabledPerms = countEnabledPermissions(context)
     val uiLanguage by Store.uiLanguage.collectAsState()
     val currentLangLabel = when (uiLanguage) {
+        "hinglish" -> "Hinglish"
         "hi" -> "हिन्दी"
         "es" -> "Español"
         "fr" -> "Français"
@@ -1038,6 +1039,7 @@ private fun LanguagePage(onBack: () -> Unit) {
 
     val options = listOf(
         "system" to stringResource(R.string.language_system),
+        "hinglish" to "Hinglish",
         "en" to "English",
         "hi" to "हिन्दी",
         "es" to "Español",

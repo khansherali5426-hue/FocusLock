@@ -18,12 +18,16 @@ object LocaleHelper {
     fun wrap(base: Context): Context {
         val code = try {
             base.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_UI_LANGUAGE, "system")
+                .getString(KEY_UI_LANGUAGE, "hinglish")
         } catch (_: Exception) {
             null
         }
-        if (code.isNullOrEmpty() || code == "system") return base
-        val locale = Locale.forLanguageTag(code)
+        if (code == "system") return base
+        val locale = if (code.isNullOrEmpty() || code == "hinglish") {
+            Locale.forLanguageTag("hi-Latn-IN")
+        } else {
+            Locale.forLanguageTag(code)
+        }
         val config = Configuration(base.resources.configuration)
         config.setLocales(LocaleList(locale))
         return base.createConfigurationContext(config)

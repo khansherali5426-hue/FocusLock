@@ -81,7 +81,7 @@ object Store {
         lockScreenSeenAt.value = prefs.getLong(KEY_LOCK_SEEN, 0L)
         lastBlockedAt.value = prefs.getLong(KEY_LAST_BLOCKED_AT, 0L)
         lastBlockedPkg.value = prefs.getString(KEY_LAST_BLOCKED_PKG, "") ?: ""
-        uiLanguage.value = prefs.getString(KEY_UI_LANGUAGE, "system") ?: "system"
+        uiLanguage.value = prefs.getString(KEY_UI_LANGUAGE, "hinglish") ?: "hinglish"
         // Uninstall code: generated once, on any source (Play Store, GitHub…),
         // and kept for the life of the install.
         uninstallCode.value = prefs.getString(KEY_UNINSTALL_CODE, "")

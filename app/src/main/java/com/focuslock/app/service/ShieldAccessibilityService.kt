@@ -401,7 +401,7 @@ class ShieldAccessibilityService : AccessibilityService() {
     private fun startProtector() {
         scope.launch {
             var shownAt = 0L
-            var cooldownUntil = 0L
+            var episodeDone = false
             while (true) {
                 val now = SystemClock.elapsedRealtime()
                 val danger = Store.session.value == null && isAdminOn() &&
@@ -409,17 +409,17 @@ class ShieldAccessibilityService : AccessibilityService() {
                 if (!danger) {
                     removeGuardCover()
                     shownAt = 0L
+                    episodeDone = false
                 } else if (guardCover) {
-                    // Bounded by design: never latch. Auto-hide after 6s,
-                    // then cool down 3s so the user can always press Back
-                    // (the cover is non-focusable) and leave the screen.
+                    // Bounded: auto-hide after 4s and do not repeat for this
+                    // episode. The user can always press Back to leave.
                     if (shownAt == 0L) shownAt = now
-                    if (now - shownAt > 6000L) {
+                    if (now - shownAt > 4000L) {
                         removeGuardCover()
                         shownAt = 0L
-                        cooldownUntil = now + 3000L
+                        episodeDone = true
                     }
-                } else if (now >= cooldownUntil) {
+                } else if (!episodeDone) {
                     showCoverText(
                         getString(com.focuslock.app.R.string.guard_settings_msg) +
                             "\n" +
@@ -453,7 +453,7 @@ class ShieldAccessibilityService : AccessibilityService() {
         collectTexts(root, texts, 0)
         val joined = texts.joinToString(" ").lowercase()
         val mentionsFocus = "focus" in joined
-        val danger = listOf("uninstall", "deactivate", "device admin")
+        val danger = listOf("uninstall", "deactivate")
             .any { it in joined }
         return mentionsFocus && danger
     }
@@ -568,12 +568,6 @@ class ShieldAccessibilityService : AccessibilityService() {
 
     private companion object {
         /** System surfaces where Focus can be deactivated/uninstalled. */
-        val WATCHED_PACKAGES = setOf(
-            "com.android.settings",
-            "com.miui.home",
-            "com.google.android.apps.nexuslauncher",
-            "com.google.android.apps.pixel.launcher",
-            "com.android.launcher3"
-        )
+        val WATCHED_PACKAGES = setOf("com.android.settings")
     }
 }
