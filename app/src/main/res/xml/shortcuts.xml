@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="app_lock"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_app_lock"
+        android:shortcutLongLabel="@string/shortcut_app_lock_long">
+        <intent
+            android:action="com.focuslock.app.QUICK_APP_LOCK"
+            android:targetPackage="com.focuslock.app"
+            android:targetClass="com.focuslock.app.ui.QuickStartActivity">
+            <extra
+                android:name="mode"
+                android:value="APPBLOCK" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="phone_lock"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_phone_lock"
+        android:shortcutLongLabel="@string/shortcut_phone_lock_long">
+        <intent
+            android:action="com.focuslock.app.QUICK_PHONE_LOCK"
+            android:targetPackage="com.focuslock.app"
+            android:targetClass="com.focuslock.app.ui.QuickStartActivity">
+            <extra
+                android:name="mode"
+                android:value="FULL" />
+        </intent>
+    </shortcut>
+</shortcuts>

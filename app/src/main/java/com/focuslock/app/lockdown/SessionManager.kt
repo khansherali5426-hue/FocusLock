@@ -66,6 +66,7 @@ object SessionManager {
             blockedPackages = if (mode == Mode.APPBLOCK) blockedPackages else emptySet()
         )
         Store.saveSession(session)
+        saveLastDuration(context, session.mode, session.durationMs)
         hideBlockedApps(context, session)
         hideOwnLauncherIcon(context)
         scheduleRelease(context, session.endWall)
@@ -112,6 +113,21 @@ object SessionManager {
     }
 
     // --------------------------------------------------------------- release
+
+    /** Last-used duration per mode, for outside-the-app quick starts. */
+    fun lastDurationMs(context: Context, mode: Mode): Long {
+        val key = if (mode == Mode.FULL) "last_full_ms" else "last_block_ms"
+        val saved = context.getSharedPreferences(Store.PREFS, Context.MODE_PRIVATE)
+            .getLong(key, 0L)
+        if (saved > 0) return saved
+        return if (mode == Mode.FULL) 30L * 60_000L else 60L * 60_000L
+    }
+
+    private fun saveLastDuration(context: Context, mode: Mode, durationMs: Long) {
+        val key = if (mode == Mode.FULL) "last_full_ms" else "last_block_ms"
+        context.getSharedPreferences(Store.PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(key, durationMs).apply()
+    }
 
     /** Ends the running session: alarm cancelled, services stopped, history recorded. */
     fun release(context: Context, reason: String) {

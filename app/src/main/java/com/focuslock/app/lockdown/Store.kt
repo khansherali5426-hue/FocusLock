@@ -49,7 +49,7 @@ data class HistoryEntry(
  */
 object Store {
 
-    private const val PREFS = "focuslock_state"
+    const val PREFS = "focuslock_state"
     private const val KEY_SESSION = "session"
     private const val KEY_WHITELIST = "whitelist"
     private const val KEY_BLOCKED = "blocked_apps"

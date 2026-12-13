@@ -207,4 +207,9 @@
     <string name="rescue_off">Desactivado</string>
     <string name="rescue_notif">Rescate admin escuchando</string>
     <string name="guard_back_hint">Pulsa Atrás para salir de esta pantalla.</string>
+    <string name="tile_label">Focus Bloqueo</string>
+    <string name="shortcut_app_lock">Bloqueo de apps</string>
+    <string name="shortcut_app_lock_long">Iniciar bloqueo ahora</string>
+    <string name="shortcut_phone_lock">Bloqueo del teléfono</string>
+    <string name="shortcut_phone_lock_long">Iniciar bloqueo total ahora</string>
 </resources>

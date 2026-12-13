@@ -207,4 +207,9 @@
     <string name="rescue_off">Aus</string>
     <string name="rescue_notif">Admin-Rettung lauscht</string>
     <string name="guard_back_hint">Drücke Zurück, um diesen Bildschirm zu verlassen.</string>
+    <string name="tile_label">Focus App-Sperre</string>
+    <string name="shortcut_app_lock">App Lock</string>
+    <string name="shortcut_app_lock_long">App-Block jetzt starten</string>
+    <string name="shortcut_phone_lock">Handy sperren</string>
+    <string name="shortcut_phone_lock_long">Volle Sperre jetzt starten</string>
 </resources>

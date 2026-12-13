@@ -401,25 +401,25 @@ class ShieldAccessibilityService : AccessibilityService() {
     private fun startProtector() {
         scope.launch {
             var shownAt = 0L
-            var episodeDone = false
+            var hideUntil = 0L
             while (true) {
                 val now = SystemClock.elapsedRealtime()
-                val danger = Store.session.value == null && isAdminOn() &&
+                val danger = Store.session.value == null &&
                     foregroundPackage() in WATCHED_PACKAGES && dangerScreenVisible()
                 if (!danger) {
                     removeGuardCover()
                     shownAt = 0L
-                    episodeDone = false
                 } else if (guardCover) {
-                    // Bounded: auto-hide after 4s and do not repeat for this
-                    // episode. The user can always press Back to leave.
+                    // Bounded cycle: cover 4s, reveal 0.7s (Back always
+                    // works — the cover window is non-focusable), repeat
+                    // only while the danger screen stays in front.
                     if (shownAt == 0L) shownAt = now
                     if (now - shownAt > 4000L) {
                         removeGuardCover()
                         shownAt = 0L
-                        episodeDone = true
+                        hideUntil = now + 700L
                     }
-                } else if (!episodeDone) {
+                } else if (now >= hideUntil) {
                     showCoverText(
                         getString(com.focuslock.app.R.string.guard_settings_msg) +
                             "\n" +
@@ -429,7 +429,7 @@ class ShieldAccessibilityService : AccessibilityService() {
                     shownAt = now
                     bounceHome(250)
                 }
-                delay(250)
+                delay(200)
             }
         }
     }

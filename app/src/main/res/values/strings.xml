@@ -220,4 +220,9 @@
     <string name="rescue_off">Off</string>
     <string name="rescue_notif">Admin rescue listening</string>
     <string name="guard_back_hint">Press Back to leave this screen.</string>
+    <string name="tile_label">Focus App Lock</string>
+    <string name="shortcut_app_lock">App Lock</string>
+    <string name="shortcut_app_lock_long">Start app block now</string>
+    <string name="shortcut_phone_lock">Phone Lock</string>
+    <string name="shortcut_phone_lock_long">Start full lockdown now</string>
 </resources>

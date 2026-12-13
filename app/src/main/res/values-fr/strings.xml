@@ -207,4 +207,9 @@
     <string name="rescue_off">Désactivé</string>
     <string name="rescue_notif">Secours admin à l’écoute</string>
     <string name="guard_back_hint">Appuyez sur Retour pour quitter cet écran.</string>
+    <string name="tile_label">Focus Blocage</string>
+    <string name="shortcut_app_lock">Blocage d\'applis</string>
+    <string name="shortcut_app_lock_long">Démarrer le blocage maintenant</string>
+    <string name="shortcut_phone_lock">Verrouillage tél.</string>
+    <string name="shortcut_phone_lock_long">Démarrer le verrouillage complet maintenant</string>
 </resources>

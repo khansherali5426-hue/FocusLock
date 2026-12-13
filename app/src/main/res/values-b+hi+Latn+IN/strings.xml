@@ -208,4 +208,9 @@
     <string name="action_remove">Hatao</string>
     <string name="action_add">Add karo</string>
     <string name="about_how_title">Focus kaise kaam karta hai</string>
+    <string name="tile_label">Focus App Lock</string>
+    <string name="shortcut_app_lock">App Lock</string>
+    <string name="shortcut_app_lock_long">Abhi app block start karo</string>
+    <string name="shortcut_phone_lock">Phone Lock</string>
+    <string name="shortcut_phone_lock_long">Abhi full lockdown start karo</string>
 </resources>
