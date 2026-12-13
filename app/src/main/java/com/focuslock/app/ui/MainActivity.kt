@@ -56,11 +56,13 @@ class MainActivity : ComponentActivity() {
 
         // No live session: make sure an earlier crash could not leave our
         // launcher icon hidden.
-        if (Store.session.value == null) SessionManager.showOwnLauncherIcon(this)
+        if (Store.session.value == null && !Store.isPostLockHidden()) {
+            SessionManager.showOwnLauncherIcon(this)
+        }
 
         // Self-hide: during an app block FocusLock itself is a blocked app,
         // so opening it by any route goes straight back home.
-        if (Store.session.value?.mode == Mode.APPBLOCK) {
+        if (Store.session.value?.mode == Mode.APPBLOCK || Store.isPostLockHidden()) {
             leaveForHome()
             finish()
             return
@@ -136,7 +138,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (Store.isExpired()) {
             SessionManager.release(this, "resume-expired")
-        } else if (Store.session.value?.mode == Mode.APPBLOCK) {
+        } else if (Store.session.value?.mode == Mode.APPBLOCK || Store.isPostLockHidden()) {
             // Brought to front while self-blocked (icon tap, recents,
             // notification tap): leave immediately, every time.
             leaveForHome()

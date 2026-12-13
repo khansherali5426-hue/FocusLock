@@ -17,5 +17,6 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         Store.init(context)
         if (Store.session.value != null) SessionManager.ensureEngaged(context)
+        else if (Store.isPostLockHidden()) SessionManager.reschedulePostLockHide(context)
     }
 }

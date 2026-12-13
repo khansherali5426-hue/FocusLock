@@ -1207,16 +1207,13 @@ fun NebulaGradientButton(
 }
 
 /**
- * The frustration shield: shows the personal uninstall code (with Copy),
- * an optional Device Admin lock that blocks uninstall system-wide, and a
- * paste-the-code field that — only when the code matches — removes the
- * admin and opens the system uninstall dialog.
+ * Optional device-admin protection status: while ON, Android blocks
+ * uninstall until the admin is deactivated in system Settings.
  */
 @Composable
 private fun UninstallProtectionCard() {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val code by Store.uninstallCode.collectAsState()
 
     var adminActive by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -1229,22 +1226,6 @@ private fun UninstallProtectionCard() {
                 false
             }
             delay(2000)
-        }
-    }
-
-    var entered by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var copied by remember { mutableStateOf(false) }
-    var cooldownEndsAt by remember { mutableLongStateOf(0L) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val history by Store.history.collectAsState()
-    LaunchedEffect(cooldownEndsAt) {
-        if (cooldownEndsAt > 0L) {
-            while (System.currentTimeMillis() < cooldownEndsAt) {
-                delay(250)
-                nowMs = System.currentTimeMillis()
-            }
-            nowMs = System.currentTimeMillis()
         }
     }
 
@@ -1270,115 +1251,12 @@ private fun UninstallProtectionCard() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    val totalHeld = history.sumOf { it.heldMs }
-                    if (totalHeld > 0) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(
-                                R.string.uninst_streak_fmt,
-                                LockdownService.formatDuration(totalHeld)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
                 }
                 if (!adminActive) {
                     TextButton(onClick = { requestDeviceAdminProtection(context) }) {
                         Text(stringResource(R.string.uninst_protect_btn))
                     }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            // The code itself is never shown again after first open — the
-            // owner saved/copied it at onboarding. Here it is only entered.
-            OutlinedTextField(
-                value = entered,
-                onValueChange = { entered = it; error = null },
-                label = { Text(stringResource(R.string.uninst_paste_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace)
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NebulaGradientButton(
-                    text = stringResource(R.string.uninst_paste),
-                    modifier = Modifier.weight(1f),
-                    muted = true
-                ) {
-                    clipboard.getText()?.text?.let {
-                        entered = it.trim()
-                        error = null
-                    }
-                }
-                NebulaGradientButton(
-                    text = if (cooldownEndsAt > nowMs && cooldownEndsAt > 0L) {
-                        stringResource(
-                            R.string.uninst_cooldown_fmt,
-                            ((cooldownEndsAt - nowMs + 999) / 1000).toInt()
-                        )
-                    } else {
-                        stringResource(R.string.uninst_btn)
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = if (cooldownEndsAt > 0L) {
-                        nowMs >= cooldownEndsAt
-                    } else {
-                        entered.isNotBlank()
-                    },
-                    danger = true
-                ) {
-                    if (cooldownEndsAt == 0L) {
-                        if (entered.trim().uppercase() == code.trim().uppercase()) {
-                            cooldownEndsAt = System.currentTimeMillis() + 30_000L
-                            nowMs = System.currentTimeMillis()
-                            error = null
-                        } else {
-                            error = context.getString(R.string.uninst_wrong)
-                        }
-                        return@NebulaGradientButton
-                    }
-                    if (entered.trim().uppercase() == code.trim().uppercase()) {
-                        if (Store.session.value != null) {
-                            SessionManager.release(context, "uninstall")
-                        }
-                        SessionManager.showOwnLauncherIcon(context)
-                        try {
-                            val dpm = context.getSystemService(
-                                Context.DEVICE_POLICY_SERVICE
-                            ) as DevicePolicyManager
-                            val admin = ComponentName(
-                                context, FocusLockAdmin::class.java
-                            )
-                            if (dpm.isAdminActive(admin)) {
-                                dpm.removeActiveAdmin(admin)
-                            }
-                        } catch (_: Exception) {
-                        }
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_DELETE,
-                                    Uri.parse("package:${context.packageName}")
-                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                    } else {
-                        error = context.getString(R.string.uninst_wrong)
-                    }
-                }
-            }
-            error?.let { msg ->
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
             }
         }
     }

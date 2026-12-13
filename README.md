@@ -111,6 +111,9 @@ keyguard control. The Settings card shows whether you are in this tier.
   is used.
 - Process killed mid-session: state is in SharedPreferences and every
   component re-engages idempotently from it.
+- After a full lockdown ends naturally, Focus's own launcher icon stays
+  hidden for 5 more minutes (the peak-frustration window) and returns
+  automatically — including across a reboot.
 
 ## Project layout
 

@@ -180,7 +180,7 @@
     <string name="onboard_copied">Copy ho gaya ✓</string>
     <string name="onboard_continue">Aage badho</string>
     <string name="onboard_protect">Uninstall protection on karo</string>
-    <string name="onboard_protect_note">Device-admin lock: jab tak app me code na daalo, Android Settings se Focus uninstall nahi hoga.</string>
+    <string name="onboard_protect_note">Optional device-admin lock: system Settings me admin deactivate hone tak uninstall block karta hai.</string>
     <string name="admin_policy_desc">Uninstall tab tak block rahega jab tak app ke andar tumhara Focus uninstall code na daala jaye.</string>
     <string name="uninst_section_title">Uninstall protection</string>
     <string name="uninst_status_on">Protection ON hai — uninstall block hai</string>
@@ -190,7 +190,7 @@
     <string name="uninst_paste">Paste karo</string>
     <string name="uninst_btn">Focus uninstall karo</string>
     <string name="uninst_wrong">Ye code match nahi karta. Upar wala code copy karke fir paste karo.</string>
-    <string name="uninst_note">Frustration breaker: system Settings se deactivate ya uninstall karne se pehle yahan apna code paste karo — usi se protection hategi aur uninstall khulega. Code ke bina Focus installed hi rahega.</string>
+    <string name="uninst_note">Kisi bhi time system Settings → Apps → Focus se uninstall karo. Protection ON hai to pehle system Settings me admin deactivate karna hoga; yahan koi code nahi chahiye.</string>
     <string name="uninst_protect_btn">ON karo</string>
     <string name="onboard_gate_title">Uninstall protection on karun?</string>
     <string name="onboard_gate_body">Iske bina koi bhi home screen se do tap me Focus uninstall kar sakta hai — bina code ke. Protection ON karo, aur Android khud uninstall tab tak rokega jab tak yahan code na daala jaye.</string>

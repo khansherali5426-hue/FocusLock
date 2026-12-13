@@ -141,6 +141,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.ShowIconReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.BootReceiver"
             android:exported="true">
             <intent-filter>

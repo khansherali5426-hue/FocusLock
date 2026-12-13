@@ -30,6 +30,8 @@ import com.focuslock.app.R
 object SessionManager {
 
     private const val ALARM_REQUEST = 1001
+    private const val SHOW_ICON_REQUEST = 1002
+    private const val POST_LOCK_HIDE_MS = 5L * 60_000L
     private const val MIN_WHITELIST = 1
 
     val requiredWhitelistSize: Int get() = MIN_WHITELIST
@@ -129,13 +131,55 @@ object SessionManager {
             .edit().putLong(key, durationMs).apply()
     }
 
+    /** Fired by ShowIconReceiver when the post-lock hide window ends. */
+    fun onPostLockHideExpired(context: Context) {
+        Store.clearPostLockHide()
+        showOwnLauncherIcon(context)
+    }
+
+    /** Re-arms the hide window after a reboot (alarms don't survive reboot). */
+    fun reschedulePostLockHide(context: Context) {
+        if (!Store.isPostLockHidden()) return
+        hideOwnLauncherIcon(context)
+        scheduleShowIcon(context, Store.postLockHideUntil.value)
+    }
+
+    private fun scheduleShowIcon(context: Context, atMs: Long) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(
+            context,
+            SHOW_ICON_REQUEST,
+            Intent(context, com.focuslock.app.receiver.ShowIconReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+        } catch (_: Exception) {
+        }
+    }
+
     /** Ends the running session: alarm cancelled, services stopped, history recorded. */
     fun release(context: Context, reason: String) {
         val session = Store.session.value ?: return
         val heldMs = (System.currentTimeMillis() - session.startWall).coerceAtLeast(0L)
 
         Store.clearSession()
-        showOwnLauncherIcon(context)
+        // Impulse window: a naturally-finished FULL lockdown keeps Focus's
+        // own icon hidden for 5 more minutes (frustration peak — the moment
+        // a user would impulsively uninstall). Manual exits (in-app code
+        // uninstall, voice rescue) skip the hide.
+        val hideAfter = session.mode == Mode.FULL &&
+            reason != "uninstall" && reason != "voice-rescue"
+        if (hideAfter) {
+            val until = System.currentTimeMillis() + POST_LOCK_HIDE_MS
+            Store.setPostLockHideUntil(until)
+            hideOwnLauncherIcon(context)
+            scheduleShowIcon(context, until)
+        } else {
+            showOwnLauncherIcon(context)
+        }
         cancelRelease(context)
         context.stopService(Intent(context, LockdownService::class.java))
         Store.addHistory(

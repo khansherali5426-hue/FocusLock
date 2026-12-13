@@ -60,8 +60,8 @@ object Store {
     private const val KEY_LAST_BLOCKED_AT = "last_blocked_at"
     private const val KEY_LAST_BLOCKED_PKG = "last_blocked_pkg"
     private const val KEY_UI_LANGUAGE = "ui_language"
-    private const val KEY_UNINSTALL_CODE = "uninstall_code"
     private const val KEY_CODE_ONBOARDING_DONE = "code_onboarding_done"
+    private const val KEY_POST_LOCK_HIDE = "post_lock_hide_until"
 
     private const val MAX_HISTORY = 20
 
@@ -82,15 +82,9 @@ object Store {
         lastBlockedAt.value = prefs.getLong(KEY_LAST_BLOCKED_AT, 0L)
         lastBlockedPkg.value = prefs.getString(KEY_LAST_BLOCKED_PKG, "") ?: ""
         uiLanguage.value = prefs.getString(KEY_UI_LANGUAGE, "hinglish") ?: "hinglish"
-        // Uninstall code: generated once, on any source (Play Store, GitHub…),
-        // and kept for the life of the install.
-        uninstallCode.value = prefs.getString(KEY_UNINSTALL_CODE, "")
-            ?.takeIf { it.isNotBlank() }
-            ?: generateUninstallCode().also {
-                prefs.edit().putString(KEY_UNINSTALL_CODE, it).apply()
-            }
         codeOnboardingDone.value =
             prefs.getBoolean(KEY_CODE_ONBOARDING_DONE, false)
+        postLockHideUntil.value = prefs.getLong(KEY_POST_LOCK_HIDE, 0L)
     }
 
     // ---------------------------------------------------------------- state
@@ -129,11 +123,11 @@ object Store {
     /** In-app language choice: "system" or a BCP-47 code like "hi", "es". */
     val uiLanguage = MutableStateFlow("system")
 
-    /** The user's uninstall code (XXXX-XXXX), generated on first launch. */
-    val uninstallCode = MutableStateFlow("")
-
     /** True once the first-open code screen has been confirmed. */
     val codeOnboardingDone = MutableStateFlow(false)
+
+    /** Post-lockdown impulse window: Focus icon stays hidden until this time. */
+    val postLockHideUntil = MutableStateFlow(0L)
 
     fun markShieldSeen() {
         val t = System.currentTimeMillis()
@@ -167,15 +161,19 @@ object Store {
         codeOnboardingDone.value = true
     }
 
-    /** Friendly code: two groups of four unambiguous characters (no 0/O/1/I). */
-    private fun generateUninstallCode(): String {
-        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val random = java.security.SecureRandom()
-        fun group(): String = buildString(4) {
-            repeat(4) { append(alphabet[random.nextInt(alphabet.length)]) }
-        }
-        return "${group()}-${group()}"
+    fun setPostLockHideUntil(atMs: Long) {
+        prefs.edit().putLong(KEY_POST_LOCK_HIDE, atMs).apply()
+        postLockHideUntil.value = atMs
     }
+
+    fun clearPostLockHide() {
+        prefs.edit().remove(KEY_POST_LOCK_HIDE).apply()
+        postLockHideUntil.value = 0L
+    }
+
+    fun isPostLockHidden(): Boolean =
+        postLockHideUntil.value > System.currentTimeMillis()
+
 
     // -------------------------------------------------------------- writes
 

@@ -90,7 +90,8 @@ class ShieldAccessibilityService : AccessibilityService() {
                     delay(5000)
                 }
             }
-            startProtector()
+            // (Settings guard removed in v1.20: uninstall is a normal
+            // system Settings action again — no code gate, no latch risk.)
 
             // Re-assert an existing session the moment the service comes up
             // (service restart, reboot, user toggled it in Settings). Done

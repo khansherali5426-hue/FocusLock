@@ -182,7 +182,7 @@
     <string name="onboard_copied">Copié ✓</string>
     <string name="onboard_continue">Continuer</string>
     <string name="onboard_protect">Activer la protection de désinstallation</string>
-    <string name="onboard_protect_note">Verrou administrateur d\'appareil : Android refusera de désinstaller Focus depuis les Réglages tant que le code n\'est pas saisi dans l\'app.</string>
+    <string name="onboard_protect_note">Verrou administrateur d\'appareil facultatif : bloque la désinstallation depuis les Réglages système jusqu’à désactivation de l\'administrateur.</string>
     <string name="admin_policy_desc">Bloque la désinstallation tant que votre code de désinstallation Focus n\'est pas saisi dans l\'app.</string>
     <string name="uninst_section_title">Protection de désinstallation</string>
     <string name="uninst_status_on">Protection ACTIVÉE : désinstallation bloquée</string>
@@ -192,7 +192,7 @@
     <string name="uninst_paste">Coller</string>
     <string name="uninst_btn">Désinstaller Focus</string>
     <string name="uninst_wrong">Ce code ne correspond pas. Copiez le code ci-dessus et recollez-le.</string>
-    <string name="uninst_note">Anti-frustration : avant de désactiver ou désinstaller depuis les Réglages système, collez d\'abord votre code ici — cela retire la protection et ouvre la désinstallation. Sans le code, Focus reste installé.</string>
+    <string name="uninst_note">Désinstallez à tout moment depuis les Réglages système → Apps → Focus. Activer la protection le bloque jusqu’à désactivation de l\'administrateur dans les Réglages système ; aucun code n’est requis ici.</string>
     <string name="uninst_protect_btn">ACTIVER</string>
     <string name="onboard_gate_title">Activer la protection de désinstallation ?</string>
     <string name="onboard_gate_body">Sans elle, n’importe qui peut désinstaller Focus en deux touches depuis l’écran d’accueil — sans code. Activez la protection et Android lui-même bloquera la désinstallation tant que le code n’est pas saisi ici.</string>
