@@ -64,10 +64,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.focuslock.app.FocusLockApp
 import com.focuslock.app.R
@@ -337,7 +342,7 @@ private fun CategoryRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         subtitle,
@@ -981,6 +986,224 @@ private fun OptionsPage(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+        }
+
+        UninstallProtectionCard()
+    }
+}
+
+/** Big 3D nebula button shared by onboarding + settings (gradient, gloss border, glow). */
+@Composable
+fun NebulaGradientButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    muted: Boolean = false,
+    onClick: () -> Unit
+) {
+    val colors = when {
+        !enabled -> listOf(Color(0xFF504868), Color(0xFF372F4D))
+        danger -> listOf(Color(0xFFEC4899), Color(0xFFBE123C))
+        muted -> listOf(Color(0xFF372064), Color(0xFF241447))
+        else -> listOf(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary
+        )
+    }
+    Box(
+        modifier = modifier
+            .height(52.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(50),
+                ambientColor = colors.first().copy(alpha = 0.5f),
+                spotColor = colors.first().copy(alpha = 0.5f)
+            )
+            .clip(RoundedCornerShape(50))
+            .background(Brush.verticalGradient(colors))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            color = Color.White.copy(alpha = if (enabled) 1f else 0.6f),
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+/**
+ * The frustration shield: shows the personal uninstall code (with Copy),
+ * an optional Device Admin lock that blocks uninstall system-wide, and a
+ * paste-the-code field that — only when the code matches — removes the
+ * admin and opens the system uninstall dialog.
+ */
+@Composable
+private fun UninstallProtectionCard() {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val code by Store.uninstallCode.collectAsState()
+
+    var adminActive by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            adminActive = try {
+                val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
+                    as DevicePolicyManager
+                dpm.isAdminActive(ComponentName(context, FocusLockAdmin::class.java))
+            } catch (_: Exception) {
+                false
+            }
+            delay(2000)
+        }
+    }
+
+    var entered by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var copied by remember { mutableStateOf(false) }
+
+    Card {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.uninst_section_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (adminActive) "✅" else "❌", modifier = Modifier.width(30.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(
+                            if (adminActive) R.string.uninst_status_on
+                            else R.string.uninst_status_off
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        stringResource(R.string.uninst_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (!adminActive) {
+                    TextButton(onClick = { requestDeviceAdminProtection(context) }) {
+                        Text(stringResource(R.string.uninst_protect_btn))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.uninst_code_label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        code,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 22.sp,
+                        letterSpacing = 3.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                NebulaGradientButton(
+                    text = stringResource(
+                        if (copied) R.string.onboard_copied else R.string.onboard_copy
+                    )
+                ) {
+                    clipboard.setText(AnnotatedString(code))
+                    copied = true
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = entered,
+                onValueChange = { entered = it; error = null },
+                label = { Text(stringResource(R.string.uninst_paste_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = TextStyle(fontFamily = FontFamily.Monospace)
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NebulaGradientButton(
+                    text = stringResource(R.string.uninst_paste),
+                    modifier = Modifier.weight(1f),
+                    muted = true
+                ) {
+                    clipboard.getText()?.text?.let {
+                        entered = it.trim()
+                        error = null
+                    }
+                }
+                NebulaGradientButton(
+                    text = stringResource(R.string.uninst_btn),
+                    modifier = Modifier.weight(1f),
+                    enabled = entered.isNotBlank(),
+                    danger = true
+                ) {
+                    if (entered.trim().uppercase() == code.trim().uppercase()) {
+                        if (Store.session.value != null) {
+                            SessionManager.release(context, "uninstall")
+                        }
+                        SessionManager.showOwnLauncherIcon(context)
+                        try {
+                            val dpm = context.getSystemService(
+                                Context.DEVICE_POLICY_SERVICE
+                            ) as DevicePolicyManager
+                            val admin = ComponentName(
+                                context, FocusLockAdmin::class.java
+                            )
+                            if (dpm.isAdminActive(admin)) {
+                                dpm.removeActiveAdmin(admin)
+                            }
+                        } catch (_: Exception) {
+                        }
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_DELETE,
+                                    Uri.parse("package:${context.packageName}")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    } else {
+                        error = context.getString(R.string.uninst_wrong)
+                    }
+                }
+            }
+            error?.let { msg ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

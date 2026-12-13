@@ -189,4 +189,22 @@
     <string name="action_remove">Remove</string>
     <string name="action_add">Add</string>
     <string name="about_how_title">How Focus works</string>
+    <string name="onboard_title">Save your uninstall code</string>
+    <string name="onboard_sub">Copy this code now and keep it safe. If you ever want to uninstall Focus, you will need to paste this exact code inside the app first.</string>
+    <string name="onboard_copy">Copy code</string>
+    <string name="onboard_copied">Copied ✓</string>
+    <string name="onboard_continue">Continue</string>
+    <string name="onboard_protect">Turn on uninstall protection</string>
+    <string name="onboard_protect_note">Device-admin lock: Android will refuse to uninstall Focus from Settings until the code is entered in the app.</string>
+    <string name="admin_policy_desc">Blocks uninstall until your Focus uninstall code is entered inside the app.</string>
+    <string name="uninst_section_title">Uninstall protection</string>
+    <string name="uninst_status_on">Protection is ON — uninstall is blocked</string>
+    <string name="uninst_status_off">Protection is OFF</string>
+    <string name="uninst_code_label">Your uninstall code</string>
+    <string name="uninst_paste_hint">Paste your code here</string>
+    <string name="uninst_paste">Paste</string>
+    <string name="uninst_btn">Uninstall Focus</string>
+    <string name="uninst_wrong">That code does not match. Copy the code above and paste it again.</string>
+    <string name="uninst_note">Frustration breaker: uninstalling needs your code. Even with protection on, Android system Settings can deactivate the admin — this is a pause button, not a lock-proof vault.</string>
+    <string name="uninst_protect_btn">Turn ON</string>
 </resources>

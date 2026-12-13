@@ -1,6 +1,8 @@
 package com.focuslock.app.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +77,11 @@ class MainActivity : ComponentActivity() {
                     onError = androidx.compose.ui.graphics.Color(0xFF45000A)
                 )
             ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
                 var inSettings by remember { mutableStateOf(false) }
                 BackHandler(enabled = inSettings) { inSettings = false }
 
@@ -87,7 +95,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                AnimatedContent(
+                var showOnboarding by remember {
+                    mutableStateOf(!Store.codeOnboardingDone.value)
+                }
+                if (showOnboarding) {
+                    OnboardingScreen(onDone = {
+                        Store.markCodeOnboardingDone()
+                        showOnboarding = false
+                    })
+                } else AnimatedContent(
                     targetState = inSettings,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "screen"
@@ -97,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         HomeScreen(onOpenSettings = { inSettings = true })
                     }
+                }
                 }
             }
         }

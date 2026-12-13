@@ -3,8 +3,8 @@ package com.focuslock.app.admin
 import android.app.admin.DeviceAdminReceiver
 
 /**
- * Registered device admin so FocusLock can call lockNow() when a full
- * lockdown starts. Holding the admin does not by itself block uninstall;
- * see the README's Device Owner section for the tier that does.
+ * Device admin powers lockNow() for full lockdown and, while active,
+ * blocks uninstall (system-enforced) — the frustration shield: Focus
+ * only removes this admin after the in-app uninstall code is entered.
  */
 class FocusLockAdmin : DeviceAdminReceiver()

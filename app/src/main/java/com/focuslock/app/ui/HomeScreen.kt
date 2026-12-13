@@ -537,7 +537,7 @@ private fun RoundModeButton(
 
 /** Simple white padlock: shackle arc + body + keyhole punched in holeColor. */
 @Composable
-private fun LockGlyph(modifier: Modifier, tint: Color, holeColor: Color) {
+fun LockGlyph(modifier: Modifier, tint: Color, holeColor: Color) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height

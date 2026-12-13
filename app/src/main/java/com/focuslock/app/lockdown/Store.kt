@@ -60,6 +60,8 @@ object Store {
     private const val KEY_LAST_BLOCKED_AT = "last_blocked_at"
     private const val KEY_LAST_BLOCKED_PKG = "last_blocked_pkg"
     private const val KEY_UI_LANGUAGE = "ui_language"
+    private const val KEY_UNINSTALL_CODE = "uninstall_code"
+    private const val KEY_CODE_ONBOARDING_DONE = "code_onboarding_done"
 
     private const val MAX_HISTORY = 20
 
@@ -80,6 +82,15 @@ object Store {
         lastBlockedAt.value = prefs.getLong(KEY_LAST_BLOCKED_AT, 0L)
         lastBlockedPkg.value = prefs.getString(KEY_LAST_BLOCKED_PKG, "") ?: ""
         uiLanguage.value = prefs.getString(KEY_UI_LANGUAGE, "system") ?: "system"
+        // Uninstall code: generated once, on any source (Play Store, GitHub…),
+        // and kept for the life of the install.
+        uninstallCode.value = prefs.getString(KEY_UNINSTALL_CODE, "")
+            ?.takeIf { it.isNotBlank() }
+            ?: generateUninstallCode().also {
+                prefs.edit().putString(KEY_UNINSTALL_CODE, it).apply()
+            }
+        codeOnboardingDone.value =
+            prefs.getBoolean(KEY_CODE_ONBOARDING_DONE, false)
     }
 
     // ---------------------------------------------------------------- state
@@ -118,6 +129,12 @@ object Store {
     /** In-app language choice: "system" or a BCP-47 code like "hi", "es". */
     val uiLanguage = MutableStateFlow("system")
 
+    /** The user's uninstall code (XXXX-XXXX), generated on first launch. */
+    val uninstallCode = MutableStateFlow("")
+
+    /** True once the first-open code screen has been confirmed. */
+    val codeOnboardingDone = MutableStateFlow(false)
+
     fun markShieldSeen() {
         val t = System.currentTimeMillis()
         shieldSeenAt.value = t
@@ -143,6 +160,21 @@ object Store {
     fun saveLanguage(code: String) {
         prefs.edit().putString(KEY_UI_LANGUAGE, code).apply()
         uiLanguage.value = code
+    }
+
+    fun markCodeOnboardingDone() {
+        prefs.edit().putBoolean(KEY_CODE_ONBOARDING_DONE, true).apply()
+        codeOnboardingDone.value = true
+    }
+
+    /** Friendly code: two groups of four unambiguous characters (no 0/O/1/I). */
+    private fun generateUninstallCode(): String {
+        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val random = java.security.SecureRandom()
+        fun group(): String = buildString(4) {
+            repeat(4) { append(alphabet[random.nextInt(alphabet.length)]) }
+        }
+        return "${group()}-${group()}"
     }
 
     // -------------------------------------------------------------- writes
