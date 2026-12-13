@@ -212,4 +212,6 @@
     <string name="shortcut_app_lock_long">App-Block jetzt starten</string>
     <string name="shortcut_phone_lock">Handy sperren</string>
     <string name="shortcut_phone_lock_long">Volle Sperre jetzt starten</string>
+    <string name="uninst_cooldown_fmt">Warte noch %1$d Sekunden — denk einmal nach.</string>
+    <string name="uninst_streak_fmt">Du hast bisher %1$s Fokus gehalten. Jetzt zu deinstallieren beendet das hier.</string>
 </resources>

@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1234,6 +1235,18 @@ private fun UninstallProtectionCard() {
     var entered by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf(false) }
+    var cooldownEndsAt by remember { mutableLongStateOf(0L) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val history by Store.history.collectAsState()
+    LaunchedEffect(cooldownEndsAt) {
+        if (cooldownEndsAt > 0L) {
+            while (System.currentTimeMillis() < cooldownEndsAt) {
+                delay(250)
+                nowMs = System.currentTimeMillis()
+            }
+            nowMs = System.currentTimeMillis()
+        }
+    }
 
     Card {
         Column(Modifier.padding(16.dp)) {
@@ -1257,6 +1270,18 @@ private fun UninstallProtectionCard() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val totalHeld = history.sumOf { it.heldMs }
+                    if (totalHeld > 0) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(
+                                R.string.uninst_streak_fmt,
+                                LockdownService.formatDuration(totalHeld)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                 }
                 if (!adminActive) {
                     TextButton(onClick = { requestDeviceAdminProtection(context) }) {
@@ -1291,11 +1316,32 @@ private fun UninstallProtectionCard() {
                     }
                 }
                 NebulaGradientButton(
-                    text = stringResource(R.string.uninst_btn),
+                    text = if (cooldownEndsAt > nowMs && cooldownEndsAt > 0L) {
+                        stringResource(
+                            R.string.uninst_cooldown_fmt,
+                            ((cooldownEndsAt - nowMs + 999) / 1000).toInt()
+                        )
+                    } else {
+                        stringResource(R.string.uninst_btn)
+                    },
                     modifier = Modifier.weight(1f),
-                    enabled = entered.isNotBlank(),
+                    enabled = if (cooldownEndsAt > 0L) {
+                        nowMs >= cooldownEndsAt
+                    } else {
+                        entered.isNotBlank()
+                    },
                     danger = true
                 ) {
+                    if (cooldownEndsAt == 0L) {
+                        if (entered.trim().uppercase() == code.trim().uppercase()) {
+                            cooldownEndsAt = System.currentTimeMillis() + 30_000L
+                            nowMs = System.currentTimeMillis()
+                            error = null
+                        } else {
+                            error = context.getString(R.string.uninst_wrong)
+                        }
+                        return@NebulaGradientButton
+                    }
                     if (entered.trim().uppercase() == code.trim().uppercase()) {
                         if (Store.session.value != null) {
                             SessionManager.release(context, "uninstall")

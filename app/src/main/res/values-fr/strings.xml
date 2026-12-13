@@ -212,4 +212,6 @@
     <string name="shortcut_app_lock_long">Démarrer le blocage maintenant</string>
     <string name="shortcut_phone_lock">Verrouillage tél.</string>
     <string name="shortcut_phone_lock_long">Démarrer le verrouillage complet maintenant</string>
+    <string name="uninst_cooldown_fmt">Attendez encore %1$d secondes — réfléchissez une dernière fois.</string>
+    <string name="uninst_streak_fmt">Vous avez tenu la concentration pendant %1$s. Désinstaller maintenant y met fin.</string>
 </resources>

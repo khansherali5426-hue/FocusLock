@@ -212,4 +212,6 @@
     <string name="shortcut_app_lock_long">Iniciar bloqueo ahora</string>
     <string name="shortcut_phone_lock">Bloqueo del teléfono</string>
     <string name="shortcut_phone_lock_long">Iniciar bloqueo total ahora</string>
+    <string name="uninst_cooldown_fmt">Espera %1$d segundos más: piénsalo una vez más.</string>
+    <string name="uninst_streak_fmt">Has mantenido el enfoque durante %1$s. Desinstalar ahora lo termina aquí.</string>
 </resources>

@@ -269,6 +269,10 @@ object SessionManager {
         try {
             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
                 as android.app.admin.DevicePolicyManager
+            try {
+                dpm.setUninstallBlocked(null, context.packageName, true)
+            } catch (_: Exception) {
+            }
             session.blockedPackages.forEach { pkg ->
                 try {
                     if (!dpm.isApplicationHidden(null, pkg)) {
@@ -286,6 +290,10 @@ object SessionManager {
         try {
             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
                 as android.app.admin.DevicePolicyManager
+            try {
+                dpm.setUninstallBlocked(null, context.packageName, false)
+            } catch (_: Exception) {
+            }
             session.blockedPackages.forEach { pkg ->
                 try {
                     if (dpm.isApplicationHidden(null, pkg)) dpm.setApplicationHidden(null, pkg, false)

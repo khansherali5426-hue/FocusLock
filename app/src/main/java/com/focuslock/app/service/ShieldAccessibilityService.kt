@@ -456,7 +456,9 @@ class ShieldAccessibilityService : AccessibilityService() {
         collectTexts(root, texts, 0)
         val joined = texts.joinToString(" ").lowercase()
         val mentionsFocus = "focus" in joined
-        val danger = listOf("uninstall", "deactivate")
+        val danger = listOf(
+            "uninstall", "deactivate", "installed services", "installed apps"
+        )
             .any { it in joined }
         return mentionsFocus && danger
     }

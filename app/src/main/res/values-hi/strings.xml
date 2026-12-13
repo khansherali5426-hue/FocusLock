@@ -212,4 +212,6 @@
     <string name="shortcut_app_lock_long">अभी ऐप ब्लॉक शुरू करें</string>
     <string name="shortcut_phone_lock">फोन लॉक</string>
     <string name="shortcut_phone_lock_long">अभी पूरा लॉकडाउन शुरू करें</string>
+    <string name="uninst_cooldown_fmt">और %1$d सेकंड रुको — एक बार सोच लो।</string>
+    <string name="uninst_streak_fmt">अभी तक तुमने %1$s focus रखा है। अब uninstall करने से ये streak यहीं ख़त्म हो जाएगा।</string>
 </resources>

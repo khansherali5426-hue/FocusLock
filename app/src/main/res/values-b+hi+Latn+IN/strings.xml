@@ -213,4 +213,6 @@
     <string name="shortcut_app_lock_long">Abhi app block start karo</string>
     <string name="shortcut_phone_lock">Phone Lock</string>
     <string name="shortcut_phone_lock_long">Abhi full lockdown start karo</string>
+    <string name="uninst_cooldown_fmt">Aur %1$d second ruko — ek baar soch lo.</string>
+    <string name="uninst_streak_fmt">Abhi tak tumne %1$s focus rakha hai. Ab uninstall karne se ye streak yahin khatm ho jayega.</string>
 </resources>
