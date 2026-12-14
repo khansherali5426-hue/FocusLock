@@ -313,6 +313,23 @@ object SessionManager {
             state = currentIconState(pm, component)
         }
         FocusLockApp.logInfo("hideOwnLauncherIcon result=$state")
+        // Prod launchers that cache icons (notably ColorOS): ask them to
+        // drop the home-screen shortcut. Harmless where unsupported.
+        try {
+            val homeIntent = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(component)
+            context.sendBroadcast(
+                Intent("com.android.launcher.action.UNINSTALL_SHORTCUT").apply {
+                    putExtra(
+                        Intent.EXTRA_SHORTCUT_NAME,
+                        context.getString(com.focuslock.app.R.string.app_name)
+                    )
+                    putExtra(Intent.EXTRA_SHORTCUT_INTENT, homeIntent)
+                }
+            )
+        } catch (_: Exception) {
+        }
     }
 
     /** Brings FocusLock's launcher icon back (release / no-session state). */
@@ -321,6 +338,7 @@ object SessionManager {
             context, com.focuslock.app.ui.MainActivity::class.java
         )
         val pm = context.packageManager
+        if (!ownIconHidden(context)) return
         try {
             pm.setComponentEnabledSetting(
                 component,
