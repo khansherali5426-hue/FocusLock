@@ -154,6 +154,13 @@
             android:name=".receiver.ShowIconReceiver"
             android:exported="false" />
 
+        <!-- Last-resort trigger that ends the 5-minute icon window even when
+             the alarm is dropped and the accessibility service is frozen -->
+        <service
+            android:name=".service.ShowIconJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".receiver.BootReceiver"
             android:exported="true">

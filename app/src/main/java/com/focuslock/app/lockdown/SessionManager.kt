@@ -3,6 +3,8 @@ package com.focuslock.app.lockdown
 import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -16,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.focuslock.app.FocusLockApp
 import com.focuslock.app.receiver.ReleaseReceiver
 import com.focuslock.app.service.LockdownService
+import com.focuslock.app.service.ShowIconJobService
 import com.focuslock.app.ui.LockActivity
 import com.focuslock.app.R
 
@@ -32,6 +35,9 @@ object SessionManager {
 
     private const val ALARM_REQUEST = 1001
     private const val SHOW_ICON_REQUEST = 1002
+
+    /** JobScheduler id for the icon-window backstop. */
+    private const val SHOW_ICON_JOB_ID = 4210
     private const val POST_LOCK_HIDE_MS = IconRules.POST_LOCK_HIDE_MS
     private const val MIN_WHITELIST = 1
 
@@ -181,12 +187,16 @@ object SessionManager {
             }
             IconRules.WindowAction.EXPIRE -> {
                 Store.clearPostLockHide()
+                cancelIconWindowSchedules(context)
                 if (Store.session.value != null) {
                     // A new session started inside the window and owns the
                     // icon now: keep it hidden, the session re-asserts it.
                     hideOwnLauncherIcon(context)
                 } else {
-                    showOwnLauncherIcon(context)
+                    // The window is over: put the entry back AND rebuild the
+                    // launcher, otherwise a cached drawer icon keeps pointing
+                    // at the disabled component (tap -> App info).
+                    showOwnLauncherIcon(context, refreshLauncher = true)
                 }
             }
         }
@@ -260,29 +270,99 @@ object SessionManager {
         }
     }
 
-    private fun scheduleShowIcon(context: Context, atMs: Long) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(
+    private fun showIconPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
             context,
             SHOW_ICON_REQUEST,
             Intent(context, com.focuslock.app.receiver.ShowIconReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+    /**
+     * Ends the post-lock icon window on time. Three independent triggers are
+     * armed for the same deadline because each one alone fails somewhere:
+     *
+     * 1. an exact alarm (dropped by MIUI/HyperOS and ColorOS battery savers);
+     * 2. a JobScheduler job (survives process death, no exact-alarm permission);
+     * 3. the accessibility-service heartbeat, every 5 s (dies if the OEM
+     *    freezes the service).
+     *
+     * The deadline is clamped first, so a clock jump cannot park the icon in
+     * the disabled state for hours.
+     */
+    private fun scheduleShowIcon(context: Context, atMs: Long) {
+        val now = System.currentTimeMillis()
+        val end = IconRules.clampWindowEnd(atMs, now)
+        val pi = showIconPendingIntent(context)
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi)
         } catch (t: SecurityException) {
             // Android 14+ denies exact alarms unless the app asked for the
             // permission: an inexact alarm is only a precision loss, because
-            // the shield heartbeat ends the window too.
+            // the job and the shield heartbeat end the window too.
             FocusLockApp.logInfo("showIcon alarm: exact denied, inexact fallback")
             try {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi)
             } catch (e: Exception) {
                 FocusLockApp.logError("scheduleShowIcon.inexact", e)
             }
         } catch (t: Exception) {
             FocusLockApp.logError("scheduleShowIcon", t)
         }
+        scheduleIconWindowBackstop(context, (end - now).coerceAtLeast(0L))
+        FocusLockApp.logInfo("icon window: hidden until $end (${(end - now) / 1000}s)")
+    }
+
+    /**
+     * JobScheduler backstop for the icon window. Public because the job itself
+     * re-arms it when it is dispatched early.
+     */
+    fun scheduleIconWindowBackstop(context: Context, delayMs: Long) {
+        try {
+            val js = context.getSystemService(JobScheduler::class.java) ?: return
+            val delay = delayMs.coerceAtLeast(0L)
+            val job = JobInfo.Builder(
+                SHOW_ICON_JOB_ID,
+                ComponentName(context, ShowIconJobService::class.java)
+            )
+                .setMinimumLatency(delay)
+                // Bounded: the job may be late, never missing altogether.
+                .setOverrideDeadline(delay + 60_000L)
+                .setPersisted(true)
+                .build()
+            js.schedule(job)
+        } catch (t: Throwable) {
+            FocusLockApp.logError("scheduleIconJob", t)
+        }
+    }
+
+    /** Cancels every scheduled end-of-window trigger (alarm + job). */
+    private fun cancelIconWindowSchedules(context: Context) {
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(showIconPendingIntent(context))
+        } catch (t: Throwable) {
+            FocusLockApp.logError("cancelShowIconAlarm", t)
+        }
+        try {
+            context.getSystemService(JobScheduler::class.java)?.cancel(SHOW_ICON_JOB_ID)
+        } catch (t: Throwable) {
+            FocusLockApp.logError("cancelShowIconJob", t)
+        }
+    }
+
+    /**
+     * Escape hatch used by the release path and by Settings → Diagnostics:
+     * forget the window, cancel its triggers and put the icon back on the
+     * drawer right away. Never throws, safe to call at any time.
+     */
+    fun forceShowIconNow(context: Context) {
+        Store.clearPostLockHide()
+        cancelIconWindowSchedules(context)
+        testHideUntil = 0L
+        showOwnLauncherIcon(context, refreshLauncher = true)
+        FocusLockApp.logInfo("icon: window cleared, icon restored now")
     }
 
     /** Ends the running session: alarm cancelled, services stopped, history recorded. */
@@ -308,6 +388,8 @@ object SessionManager {
             scheduleShowIcon(context, windowUntil)
         } else {
             Store.clearPostLockHide()
+            // App block / manual exit: the icon must be usable immediately.
+            cancelIconWindowSchedules(context)
             // refreshLauncher: the timer just ended, force the home launcher to
             // rebuild its entry even if the component state looks right.
             showOwnLauncherIcon(context, refreshLauncher = true)

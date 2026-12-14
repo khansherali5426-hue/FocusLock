@@ -139,4 +139,48 @@ class IconRulesTest {
     fun `post lock window is exactly five minutes`() {
         assertEquals(fiveMin, IconRules.POST_LOCK_HIDE_MS)
     }
+
+    // ------------------------------------------------------ clampWindowEnd
+
+    @Test
+    fun `clamp leaves a legitimate window untouched`() {
+        assertEquals(
+            t0 + fiveMin,
+            IconRules.clampWindowEnd(t0 + fiveMin, nowWall = t0)
+        )
+    }
+
+    @Test
+    fun `clamp caps a runaway window at five minutes`() {
+        // Corrupt preference or a clock jump: the icon must never disappear
+        // for hours ("app uninstalled" failure mode).
+        assertEquals(fiveMin, IconRules.clampWindowEnd(t0 + 48 * 60 * 60_000L, nowWall = t0) - t0)
+    }
+
+    @Test
+    fun `clamp maps an empty or past window to zero`() {
+        assertEquals(0L, IconRules.clampWindowEnd(0L, nowWall = t0))
+        assertEquals(0L, IconRules.clampWindowEnd(-5L, nowWall = t0))
+    }
+
+    // ------------------------------------------------- full field scenario
+
+    @Test
+    fun `app lock then phone lock end to end`() {
+        // 1. App block runs: icon hidden by the live session.
+        assertTrue(IconRules.mustHide(hasLiveSession = true, postLockUntil = 0L, nowWall = t0))
+        // 2. App block ends -> no window, icon comes straight back.
+        val afterBlock = IconRules.windowEndOnRelease(Mode.APPBLOCK, "ticker", nowWall = t0)
+        assertEquals(0L, afterBlock)
+        assertFalse(IconRules.mustHide(false, afterBlock, nowWall = t0))
+
+        // 3. Full lockdown runs and ends at t1: fresh 5-minute window.
+        val t1 = t0 + 60_000L
+        val until = IconRules.windowEndOnRelease(Mode.FULL, "ticker", nowWall = t1)
+        assertEquals(t1 + fiveMin, until)
+        // 4. Hidden the whole window, visible one second after it.
+        assertTrue(IconRules.mustHide(false, until, nowWall = t1))
+        assertTrue(IconRules.mustHide(false, until, nowWall = until - 1L))
+        assertFalse(IconRules.mustHide(false, until, nowWall = until))
+    }
 }

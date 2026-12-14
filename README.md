@@ -117,13 +117,14 @@ keyguard control. The Settings card shows whether you are in this tier.
   is used.
 - Process killed mid-session: state is in SharedPreferences and every
   component re-engages idempotently from it.
-- After a full lockdown ends naturally, Focus's own launcher icon stays
-  hidden for 5 more minutes (the peak-frustration window) and returns
-  automatically — including across a reboot. An app block restores the icon
-  the moment its timer ends, so tapping it launches the app instead of
-  landing on the App info page.
+- **App Lock khatam** → icon **turant** wapas, tap par app khulti hai (App info
+  page nahi). Koi 5-minute window app block par nahi khulti.
+- **Full phone lock khatam** → icon **turant hide** ho jata hai aur poore
+  **5 minute** chhupa rehta hai (frustration window, taaki gusse me app delete
+  na ho), phir khud wapas aa jata hai. Window reboot ke paar bhi chalti hai aur
+  teen independent triggers se khatam hoti hai.
 
-### Own-icon hiding across brands (v1.27)
+### Own-icon hiding across brands (v1.28)
 
 The drawer entry is an `<activity-alias>` (`com.focuslock.app.ui.LauncherAlias`)
 instead of the activity itself, and hiding means disabling that alias:
@@ -150,11 +151,18 @@ instead of the activity itself, and hiding means disabling that alias:
 - release re-enables *both* components and re-nudges the launcher even when
   the state already looks right — a stale workspace icon pointing at a dead
   component is what opened App info instead of the app after a timer;
-- the 5-minute window ends four ways: the exact alarm, its inexact fallback,
-  the accessibility heartbeat (every 5 s) and the service ticker, so a denied
-  exact alarm or an OEM alarm killer cannot keep the icon hidden forever.
-  Settings → Permissions → Diagnostics shows the icon state, the remaining
-  window, and a "hide for 4 s" test button to check any brand's launcher.
+- the 5-minute window ends via **three independent triggers** — the exact
+  alarm, a persisted `JobScheduler` backstop (survives process death and needs
+  no exact-alarm permission) and the accessibility heartbeat (every 5 s) — so
+  a dropped MIUI/HyperOS or ColorOS alarm, or a frozen shield service, cannot
+  leave the icon hidden forever. Every trigger runs the same idempotent
+  handler and re-arms itself if it fires early;
+- the window deadline is clamped to 5 minutes on write and on read, so a
+  corrupt preference or a wall-clock jump cannot keep the app invisible for
+  hours;
+- Settings → Permissions → Diagnostics shows the icon state, the remaining
+  window, a "hide for 4 s" test button and a **"restore icon now"** escape
+  hatch for an OEM that misbehaves.
 
 ### APK size (v1.27)
 

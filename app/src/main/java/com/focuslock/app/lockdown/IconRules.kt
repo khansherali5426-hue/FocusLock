@@ -45,6 +45,17 @@ internal object IconRules {
         return if (mode == Mode.FULL) nowWall + POST_LOCK_HIDE_MS else 0L
     }
 
+    /**
+     * Caps a window end so a corrupt preference or a wall-clock jump cannot
+     * hold the icon hostage for hours. A legitimate window never ends more
+     * than [POST_LOCK_HIDE_MS] from the moment it opens.
+     */
+    fun clampWindowEnd(untilMs: Long, nowWall: Long): Long {
+        if (untilMs <= 0L) return 0L
+        val max = nowWall + POST_LOCK_HIDE_MS
+        return if (untilMs > max) max else untilMs
+    }
+
     enum class WindowAction {
         /** Alarm/heartbeat fired early: re-arm for the rest of the window. */
         REARM,

@@ -744,6 +744,11 @@ private fun PermissionsPage(onBack: () -> Unit) {
         TextButton(onClick = { SessionManager.testIconHide(context) }) {
             Text(stringResource(R.string.diag_icon_test))
         }
+        // Escape hatch: a stuck window (OEM dropped every trigger) must never
+        // leave the app invisible — the user can always bring the icon back.
+        TextButton(onClick = { SessionManager.forceShowIconNow(context) }) {
+            Text(stringResource(R.string.diag_icon_restore))
+        }
 
         if (!shieldOk || !shieldAlive) {
             Spacer(Modifier.height(4.dp))
