@@ -13,8 +13,8 @@ android {
         // accessibility key filter that the lockdown relies on.
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 22
+        versionName = "1.22"
     }
 
     buildTypes {

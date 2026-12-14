@@ -13,6 +13,9 @@
             <extra
                 android:name="mode"
                 android:value="APPBLOCK" />
+            <extra
+                android:name="qtoken"
+                android:value="focuslock-quick-v1" />
         </intent>
     </shortcut>
     <shortcut
@@ -28,6 +31,9 @@
             <extra
                 android:name="mode"
                 android:value="FULL" />
+            <extra
+                android:name="qtoken"
+                android:value="focuslock-quick-v1" />
         </intent>
     </shortcut>
 </shortcuts>

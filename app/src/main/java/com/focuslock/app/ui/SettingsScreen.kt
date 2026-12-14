@@ -93,7 +93,6 @@ import com.focuslock.app.lockdown.Store
 import com.focuslock.app.lockdown.WhitelistEntry
 import com.focuslock.app.lockdown.normalizeNumber
 import com.focuslock.app.service.LockdownService
-import com.focuslock.app.service.RescueVoiceService
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -1166,7 +1165,6 @@ private fun OptionsPage(onBack: () -> Unit) {
         }
 
         UninstallProtectionCard()
-        AdminRescueCard()
     }
 }
 
@@ -1220,7 +1218,6 @@ fun NebulaGradientButton(
 @Composable
 private fun UninstallProtectionCard() {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
 
     var adminActive by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -1263,80 +1260,6 @@ private fun UninstallProtectionCard() {
                     TextButton(onClick = { requestDeviceAdminProtection(context) }) {
                         Text(stringResource(R.string.uninst_protect_btn))
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminRescueCard() {
-    val context = LocalContext.current
-    var listening by remember { mutableStateOf(RescueVoiceService.isRunning) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            listening = RescueVoiceService.isRunning
-            delay(2000)
-        }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            RescueVoiceService.start(context)
-            listening = true
-        }
-    }
-
-    Card {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                stringResource(R.string.rescue_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.rescue_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "“I am admin Sher Ali”",
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (listening) "✅" else "❌", modifier = Modifier.width(30.dp))
-                Text(
-                    stringResource(
-                        if (listening) R.string.rescue_on else R.string.rescue_off
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = {
-                    if (listening) {
-                        RescueVoiceService.stop(context)
-                        listening = false
-                    } else if (ContextCompat.checkSelfPermission(
-                            context, Manifest.permission.RECORD_AUDIO
-                        ) == PackageManager.PERMISSION_GRANTED
-                    ) {
-                        RescueVoiceService.start(context)
-                        listening = true
-                    } else {
-                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                }) {
-                    Text(
-                        stringResource(
-                            if (listening) R.string.rescue_disable
-                            else R.string.rescue_enable
-                        )
-                    )
                 }
             }
         }

@@ -24,6 +24,15 @@ class QuickStartActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only our own shortcuts/tile may trigger a lock (see shortcuts.xml
+        // + FocusTileService): reject everything else silently.
+        val fromOurs = intent?.getStringExtra("qtoken") == "focuslock-quick-v1" &&
+            (intent?.action == "com.focuslock.app.QUICK_APP_LOCK" ||
+                intent?.action == "com.focuslock.app.QUICK_PHONE_LOCK")
+        if (!fromOurs) {
+            finish()
+            return
+        }
         Store.init(this)
         val mode = if (intent?.getStringExtra("mode") == "FULL") {
             Mode.FULL

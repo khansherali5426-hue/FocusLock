@@ -39,7 +39,9 @@ class FocusTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val intent = Intent(this, QuickStartActivity::class.java).apply {
+            action = "com.focuslock.app.QUICK_APP_LOCK"
             putExtra("mode", "APPBLOCK")
+            putExtra("qtoken", "focuslock-quick-v1")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         if (Build.VERSION.SDK_INT >= 34) {
