@@ -115,6 +115,33 @@ keyguard control. The Settings card shows whether you are in this tier.
   hidden for 5 more minutes (the peak-frustration window) and returns
   automatically — including across a reboot.
 
+## Brand compatibility
+
+Focus is built only on standard Android APIs (no OEM SDKs), so core
+behavior — lockdown screens, accessibility shield, alarms, call
+screening, shortcuts/tile — is identical on every brand. The places
+where brands differ are handled per-brand with safe fallbacks:
+
+- **Autostart / background managers** (Settings → Permissions → Autostart
+  row): Xiaomi/Redmi/POCO, OPPO/Realme/OnePlus, Vivo/iQOO, Huawei, Honor
+  and Samsung screens are deep-linked when present; anything missing
+  falls back to App info. Samsung sideload installs also need
+  "Allow restricted settings" (noted in-app) before Accessibility /
+  notification access can be granted.
+- **Launcher icon cache** (some launchers keep showing a disabled app's
+  icon until restart): the app verifies the real system state and
+  Settings → Permissions → Diagnostics shows it ("hidden" = system-level
+  hide is active even if a cached icon is still drawn).
+- **Exact alarms / battery killers**: exact-timing row + battery
+  exemption guidance; every timer is triple-backed (exact alarm,
+  foreground-service ticker, boot re-engagement).
+- **Device Owner tier** (true icon hiding + uninstall block) is
+  brand-independent where provisioning is allowed.
+
+Physically verified on Xiaomi; other brands use the fallback paths
+above, and the in-app Diagnostics + error log exist so any
+brand-specific failure is diagnosable from a screenshot.
+
 ## Project layout
 
 ```

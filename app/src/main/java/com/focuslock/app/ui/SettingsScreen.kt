@@ -1663,6 +1663,22 @@ private fun openAutostartSettings(context: Context) {
                 )
             }
         }
+        manufacturer.contains("huawei") -> {
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"
+                )
+            }
+        }
+        manufacturer.contains("honor") -> {
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.hihonor.systemmanager",
+                    "com.hihonor.systemmanager.appcontrol.activity.StartupAppControlActivity"
+                )
+            }
+        }
         manufacturer.contains("samsung") -> {
             candidates += Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             candidates += Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
