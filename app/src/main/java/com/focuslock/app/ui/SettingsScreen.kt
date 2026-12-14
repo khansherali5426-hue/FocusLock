@@ -727,6 +727,18 @@ private fun PermissionsPage(onBack: () -> Unit) {
                 else R.string.diag_icon_visible
             )
         )
+        val postLockUntil by Store.postLockHideUntil.collectAsState()
+        DiagnosticRow(
+            stringResource(R.string.diag_icon_window),
+            if (postLockUntil > now) {
+                stringResource(
+                    R.string.diag_icon_window_left,
+                    com.focuslock.app.service.LockdownService.formatDuration(postLockUntil - now)
+                )
+            } else {
+                stringResource(R.string.diag_icon_window_off)
+            }
+        )
 
         if (!shieldOk || !shieldAlive) {
             Spacer(Modifier.height(4.dp))

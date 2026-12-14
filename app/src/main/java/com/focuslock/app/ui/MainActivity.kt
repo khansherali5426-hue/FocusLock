@@ -54,11 +54,9 @@ class MainActivity : ComponentActivity() {
         Store.init(this)
         if (Store.isExpired()) SessionManager.release(this, "startup")
 
-        // No live session: make sure an earlier crash could not leave our
-        // launcher icon hidden.
-        if (Store.session.value == null && !Store.isPostLockHidden()) {
-            SessionManager.showOwnLauncherIcon(this)
-        }
+        // No live session: put the drawer entry back (and clear a stale
+        // post-lock marker) — one idempotent pass for every entry route.
+        SessionManager.enforceIconState(this)
 
         // Self-hide: during an app block FocusLock itself is a blocked app,
         // so opening it by any route goes straight back home.

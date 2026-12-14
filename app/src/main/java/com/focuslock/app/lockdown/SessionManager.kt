@@ -1,5 +1,6 @@
 package com.focuslock.app.lockdown
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -31,10 +32,37 @@ object SessionManager {
 
     private const val ALARM_REQUEST = 1001
     private const val SHOW_ICON_REQUEST = 1002
-    private const val POST_LOCK_HIDE_MS = 5L * 60_000L
+    private const val POST_LOCK_HIDE_MS = IconRules.POST_LOCK_HIDE_MS
     private const val MIN_WHITELIST = 1
 
+    /**
+     * The drawer entry as of v1.26 (see AndroidManifest): the MAIN/LAUNCHER
+     * filter lives on an `<activity-alias>`, not on MainActivity itself.
+     *
+     * Disabling the *activity* (the old behaviour) is exactly what several
+     * launchers refuse to notice: the package manager does emit
+     * PACKAGE_CHANGED, but the app process is still alive (DONT_KILL_APP) and
+     * the launcher keeps serving its cached icon, so the icon just sits in the
+     * drawer for the whole session. A disabled alias is a cheap component
+     * change with no running component behind it, and it stays off even when
+     * the process dies; every launcher we know of drops the icon for it.
+     * It also leaves MainActivity usable for the notification tap, the
+     * accessibility "settings" jump and the in-app uninstall gate.
+     */
+    private const val LAUNCHER_ALIAS = "com.focuslock.app.ui.LauncherAlias"
+
     val requiredWhitelistSize: Int get() = MIN_WHITELIST
+
+    /**
+     * Diagnostics: remembers the last icon outcome so the periodic re-assert
+     * does not fill the on-device log with identical lines.
+     */
+    private var lastIconHiddenLogged: Boolean? = null
+
+    /** Rate limit for the launcher-cache nudge (ms, monotonic clock). */
+    private const val LAUNCHER_NUDGE_MIN_GAP_MS = 3_000L
+    private var lastLauncherNudge = 0L
+
 
     fun whitelistReady(): Boolean = Store.whitelist.value.size >= MIN_WHITELIST
 
@@ -133,15 +161,90 @@ object SessionManager {
 
     /** Fired by ShowIconReceiver when the post-lock hide window ends. */
     fun onPostLockHideExpired(context: Context) {
-        Store.clearPostLockHide()
-        showOwnLauncherIcon(context)
+        val now = System.currentTimeMillis()
+        val until = Store.postLockHideUntil.value
+        when (IconRules.windowAction(Store.session.value != null, until, now)) {
+            IconRules.WindowAction.REARM -> {
+                // Delivered early (inexact fallback alarm, clock jump): hold
+                // the icon for the remaining part of the window.
+                scheduleShowIcon(context, until)
+            }
+            IconRules.WindowAction.EXPIRE -> {
+                Store.clearPostLockHide()
+                if (Store.session.value != null) {
+                    // A new session started inside the window and owns the
+                    // icon now: keep it hidden, the session re-asserts it.
+                    hideOwnLauncherIcon(context)
+                } else {
+                    showOwnLauncherIcon(context)
+                }
+            }
+        }
+    }
+
+    /**
+     * Backup for the 5-minute alarm, called from the components that are alive
+     * anyway (accessibility-service heartbeat, foreground ticker). Exact
+     * alarms can be denied on Android 14+ or dropped by OEM "battery saver"
+     * builds; without this check the icon would stay hidden past its window.
+     */
+    fun checkPostLockWindow(context: Context) {
+        val until = Store.postLockHideUntil.value
+        if (until == 0L) return
+        if (System.currentTimeMillis() >= until) onPostLockHideExpired(context)
     }
 
     /** Re-arms the hide window after a reboot (alarms don't survive reboot). */
     fun reschedulePostLockHide(context: Context) {
-        if (!Store.isPostLockHidden()) return
+        if (Store.session.value != null) {
+            ensureEngaged(context)
+            return
+        }
+        val until = Store.postLockHideUntil.value
+        if (until <= 0L) return
+        if (System.currentTimeMillis() >= until) {
+            // Window already over while the phone was off.
+            Store.clearPostLockHide()
+            showOwnLauncherIcon(context)
+            return
+        }
         hideOwnLauncherIcon(context)
-        scheduleShowIcon(context, Store.postLockHideUntil.value)
+        scheduleShowIcon(context, until)
+    }
+
+    /**
+     * Periodically re-asserts the icon state while something should be hidden.
+     * With [force] the component state is re-applied even when it already
+     * reads "disabled": that re-broadcast is what makes launchers with an
+     * aggressive icon cache (MIUI/HyperOS, ColorOS, One UI, Vivo) drop a
+     * stale drawer entry.
+     */
+    fun reassertIcon(context: Context, force: Boolean = false) {
+        val session = Store.session.value
+        val keepHidden = IconRules.mustHide(
+            session != null, Store.postLockHideUntil.value, System.currentTimeMillis()
+        )
+        if (keepHidden) {
+            if (force || !ownIconHidden(context)) hideOwnLauncherIcon(context, force = force)
+        } else if (ownIconHidden(context)) {
+            showOwnLauncherIcon(context)
+        }
+    }
+
+    /**
+     * Single idempotent entry point: hidden while a session runs or during the
+     * post-lock window, visible otherwise. Safe to call from any component at
+     * any time (activity start, boot, service heartbeat).
+     */
+    fun enforceIconState(context: Context) {
+        val session = Store.session.value
+        val now = System.currentTimeMillis()
+        if (IconRules.mustHide(session != null, Store.postLockHideUntil.value, now)) {
+            hideOwnLauncherIcon(context)
+        } else {
+            if (Store.postLockHideUntil.value != 0L) Store.clearPostLockHide()
+            showOwnLauncherIcon(context)
+        }
     }
 
     private fun scheduleShowIcon(context: Context, atMs: Long) {
@@ -154,9 +257,18 @@ object SessionManager {
         )
         try {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
-        } catch (_: SecurityException) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
-        } catch (_: Exception) {
+        } catch (t: SecurityException) {
+            // Android 14+ denies exact alarms unless the app asked for the
+            // permission: an inexact alarm is only a precision loss, because
+            // the shield heartbeat ends the window too.
+            FocusLockApp.logInfo("showIcon alarm: exact denied, inexact fallback")
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            } catch (e: Exception) {
+                FocusLockApp.logError("scheduleShowIcon.inexact", e)
+            }
+        } catch (t: Exception) {
+            FocusLockApp.logError("scheduleShowIcon", t)
         }
     }
 
@@ -166,18 +278,23 @@ object SessionManager {
         val heldMs = (System.currentTimeMillis() - session.startWall).coerceAtLeast(0L)
 
         Store.clearSession()
-        // Impulse window: a naturally-finished FULL lockdown keeps Focus's
-        // own icon hidden for 5 more minutes (frustration peak — the moment
-        // a user would impulsively uninstall). Manual exits (in-app code
-        // uninstall, voice rescue) skip the hide.
-        val hideAfter = session.mode == Mode.FULL &&
-            reason != "uninstall" && reason != "voice-rescue"
-        if (hideAfter) {
-            val until = System.currentTimeMillis() + POST_LOCK_HIDE_MS
-            Store.setPostLockHideUntil(until)
+        // Impulse window: a finished session does not have to leave the icon
+        // on the drawer. A FULL lockdown opens a fresh 5-minute window (that
+        // is the moment a user would impulsively uninstall), an app block
+        // keeps an already-running window alive instead of cutting it short.
+        // Manual exits (in-app code uninstall, voice rescue) skip the hide.
+        val windowUntil = IconRules.windowEndOnRelease(
+            mode = session.mode,
+            reason = reason,
+            nowWall = System.currentTimeMillis(),
+            runningWindowUntil = Store.postLockHideUntil.value
+        )
+        if (windowUntil > 0L) {
+            Store.setPostLockHideUntil(windowUntil)
             hideOwnLauncherIcon(context)
-            scheduleShowIcon(context, until)
+            scheduleShowIcon(context, windowUntil)
         } else {
+            Store.clearPostLockHide()
             showOwnLauncherIcon(context)
         }
         cancelRelease(context)
@@ -275,46 +392,146 @@ object SessionManager {
     }
 
     /**
-     * Hides FocusLock's own launcher icon for the whole session. An app may
+     * Hides FocusLock's launcher entry for the whole session. An app may
      * disable its *own* components, so this is the one drawer icon a normal
      * install can genuinely remove (other apps' icons need Device Owner).
-     * DONT_KILL_APP: the running instance, foreground service and release
-     * alarm keep working; release re-enables the icon when time is up.
+     * DONT_KILL_APP: the running instance, foreground service, release alarm
+     * and accessibility service keep working.
+     *
+     * With [force] the state is written again even when the component already
+     * reads as disabled — the resulting PACKAGE_CHANGED is what refreshes a
+     * launcher that cached the icon.
      */
-    fun hideOwnLauncherIcon(context: Context) {
-        val component = ComponentName(
-            context, com.focuslock.app.ui.MainActivity::class.java
-        )
+    fun hideOwnLauncherIcon(context: Context, force: Boolean = false) {
         val pm = context.packageManager
-        try {
-            pm.setComponentEnabledSetting(
-                component,
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
+        val entry = launcherEntry(context)
+        val main = mainComponent(context)
+        // Upgrade path: installs <= v1.25 hid the activity itself. Leave it
+        // enabled from now on so notification taps, the accessibility jump and
+        // the in-app uninstall gate keep working while the icon is hidden.
+        if (entry != main && isHiddenState(componentState(pm, main))) {
+            setComponentState(pm, main, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            FocusLockApp.logInfo("hideIcon: re-enabled MainActivity (upgrade unstick)")
+        }
+        val wasHidden = isHiddenState(componentState(pm, entry))
+        if (force || !wasHidden) {
+            val applied = applyHidden(pm, entry)
+            // Refresh the launcher only when this pass actually changed what
+            // it was showing. The periodic re-assert must never become a
+            // launcher restart loop.
+            if (applied && !wasHidden) nudgeLaunchers(context)
+        }
+        // Prod launchers that keep home-screen shortcuts alive: ask them to
+        // drop the entry. Harmless where unsupported.
+        requestShortcutRemoval(context, entry)
+    }
+
+    /**
+     * Disables [component], verifies it and retries with the stronger
+     * DISABLED_USER state. Logs only state changes so the diagnostics log
+     * stays readable despite the periodic re-assert. Returns true when the
+     * component ended up disabled.
+     */
+    private fun applyHidden(pm: PackageManager, component: ComponentName): Boolean {
+        setComponentState(
+            pm, component, PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        )
+        var state = componentState(pm, component)
+        if (!isHiddenState(state)) {
+            // Some OEM package managers silently ignore the plain DISABLED
+            // write for a component that is part of a running process.
+            setComponentState(
+                pm, component, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
             )
+            state = componentState(pm, component)
+        }
+        val hidden = isHiddenState(state)
+        if (lastIconHiddenLogged != hidden) {
+            lastIconHiddenLogged = hidden
+            FocusLockApp.logInfo(
+                if (hidden) {
+                    "hideIcon OK component=${component.className} state=$state"
+                } else {
+                    "hideIcon NOT APPLIED component=${component.className} state=$state"
+                }
+            )
+        }
+        return hidden
+    }
+
+    private fun setComponentState(pm: PackageManager, component: ComponentName, state: Int) {
+        try {
+            pm.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
         } catch (t: Throwable) {
-            FocusLockApp.logError("hideOwnLauncherIcon", t)
+            FocusLockApp.logError("setComponentEnabledSetting(${component.className})", t)
         }
-        var state = currentIconState(pm, component)
-        if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
-            state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
-        ) {
-            // Some OEM package managers silently ignore the first call —
-            // retry as DISABLED_USER, then verify again for the log.
-            try {
-                pm.setComponentEnabledSetting(
-                    component,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
-                    PackageManager.DONT_KILL_APP
+    }
+
+    /** Brings FocusLock's launcher icon back (release / no-session state). */
+    fun showOwnLauncherIcon(context: Context) {
+        val pm = context.packageManager
+        val entry = launcherEntry(context)
+        val main = mainComponent(context)
+        var changed = false
+        listOf(entry, main).distinct().forEach { component ->
+            if (isHiddenState(componentState(pm, component))) {
+                setComponentState(
+                    pm, component, PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 )
-            } catch (t: Throwable) {
-                FocusLockApp.logError("hideOwnLauncherIcon-retry", t)
+                changed = true
             }
-            state = currentIconState(pm, component)
         }
-        FocusLockApp.logInfo("hideOwnLauncherIcon result=$state")
-        // Prod launchers that cache icons (notably ColorOS): ask them to
-        // drop the home-screen shortcut. Harmless where unsupported.
+        if (changed) {
+            lastIconHiddenLogged = null
+            FocusLockApp.logInfo("showIcon: enabled ${entry.className}")
+            requestShortcutRemoval(context, entry)
+            nudgeLaunchers(context)
+        }
+    }
+
+    /** True when the launcher entry (alias, or the legacy activity) is off. */
+    fun ownIconHidden(context: Context): Boolean {
+        val pm = context.packageManager
+        if (isHiddenState(componentState(pm, launcherEntry(context)))) return true
+        // A stale state from <= v1.25 must never leave the app unreachable.
+        return isHiddenState(componentState(pm, mainComponent(context)))
+    }
+
+    /**
+     * The MAIN/LAUNCHER component if this build has the alias, else the
+     * activity itself (installed builds upgraded from <= v1.25 keep working
+     * until the aliased APK replaces them).
+     */
+    private fun launcherEntry(context: Context): ComponentName {
+        val alias = ComponentName(context.packageName, LAUNCHER_ALIAS)
+        return try {
+            context.packageManager.getActivityInfo(alias, 0)
+            alias
+        } catch (_: Exception) {
+            mainComponent(context)
+        }
+    }
+
+    private fun mainComponent(context: Context): ComponentName =
+        ComponentName(context, com.focuslock.app.ui.MainActivity::class.java)
+
+    private fun isHiddenState(state: Int): Boolean =
+        state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+            state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+
+    private fun componentState(pm: PackageManager, component: ComponentName): Int = try {
+        pm.getComponentEnabledSetting(component)
+    } catch (_: Exception) {
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+    }
+
+    /**
+     * Asks the launcher to drop a home-screen shortcut pointing at [component].
+     * Broadcasts are app-private on Android 8+, but the ones that do listen
+     * (ColorOS/Realme, some Huawei builds) refresh immediately instead of
+     * waiting for their icon cache to expire.
+     */
+    private fun requestShortcutRemoval(context: Context, component: ComponentName) {
         try {
             val homeIntent = Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -332,44 +549,42 @@ object SessionManager {
         }
     }
 
-    /** Brings FocusLock's launcher icon back (release / no-session state). */
-    fun showOwnLauncherIcon(context: Context) {
-        val component = ComponentName(
-            context, com.focuslock.app.ui.MainActivity::class.java
-        )
-        val pm = context.packageManager
-        if (!ownIconHidden(context)) return
+    /**
+     * Forces the home launcher to rebuild its icon list after a component
+     * change. The component write itself is correct and PACKAGE_CHANGED is
+     * sent, but MIUI/HyperOS, One UI, ColorOS, EMUI and older Pixel Launcher
+     * builds keep serving their cached drawer entry until their process is
+     * restarted — which is exactly the "the app didn't hide itself" report.
+     *
+     * Cheap and safe: only the launcher's *background* process, never its
+     * foreground state, and rate-limited so a session start cannot become a
+     * launcher restart loop (the home screen redraws once, instantly).
+     */
+    private fun nudgeLaunchers(context: Context) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastLauncherNudge < LAUNCHER_NUDGE_MIN_GAP_MS) return
+        lastLauncherNudge = now
         try {
-            pm.setComponentEnabledSetting(
-                component,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
-            )
+            val pm = context.packageManager
+            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val launchers = pm.queryIntentActivities(home, 0)
+                .mapNotNull { it.activityInfo?.packageName }
+                .filter { it != context.packageName }
+                .distinct()
+            launchers.forEach { pkg ->
+                try {
+                    am.killBackgroundProcesses(pkg)
+                } catch (t: Throwable) {
+                    FocusLockApp.logError("nudgeLauncher:$pkg", t)
+                }
+            }
+            if (launchers.isNotEmpty()) {
+                FocusLockApp.logInfo("icon: launcher cache nudged (${launchers.joinToString()})")
+            }
         } catch (t: Throwable) {
-            FocusLockApp.logError("showOwnLauncherIcon", t)
+            FocusLockApp.logError("nudgeLaunchers", t)
         }
-        FocusLockApp.logInfo(
-            "showOwnLauncherIcon result=${currentIconState(pm, component)}"
-        )
-    }
-
-    /** True when the launcher component is currently disabled (hidden). */
-    fun ownIconHidden(context: Context): Boolean {
-        val state = currentIconState(
-            context.packageManager,
-            ComponentName(context, com.focuslock.app.ui.MainActivity::class.java)
-        )
-        return state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
-            state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
-    }
-
-    private fun currentIconState(
-        pm: PackageManager,
-        component: ComponentName
-    ): Int = try {
-        pm.getComponentEnabledSetting(component)
-    } catch (_: Exception) {
-        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
     }
 
     /** Device Owner tier: physically hide blocked apps (icons disappear). */

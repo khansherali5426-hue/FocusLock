@@ -24,8 +24,10 @@ accounts.
 - **Polling watchdog + cover screen**: a blocked app that reaches the
   foreground (icon tap, recents, split-screen, deep link) is covered and
   bounced home within ~200 ms.
-- **Own-icon hiding**: FocusLock's launcher icon disappears during a
-  session and returns on release.
+- **Own-icon hiding**: FocusLock's own drawer entry disappears during a
+  session (disabled `<activity-alias>` + launcher cache nudge, verified on
+  every write) and comes back on release — plus a 5-minute hide window after
+  a full lockdown.
 - Reboot-safe, clock-tamper-resistant timers (exact alarm + monotonic clock).
 - On-device error log + diagnostics (Settings → Permissions) — no logcat needed.
 
@@ -66,7 +68,10 @@ FocusLock therefore hides apps the real ways it can:
   (accessibility service), from any launch route — icon, search, recent, link;
 - FocusLock itself does the same to itself during an app block;
 - FocusLock's own launcher icon is genuinely removed during a session
-  (its activity component is disabled; re-enabled when the timer ends);
+  (its `<activity-alias>` drawer entry is disabled, not the activity, so the
+  app stays reachable through the notification, the accessibility jump and
+  the in-app uninstall gate; the launcher's icon cache is nudged so the
+  drawer drops it immediately). Re-enabled when the timer ends;
 - notifications from blocked apps are cancelled on arrival;
 - Back / Home / Recents keys are swallowed during a full lockdown.
 
@@ -113,7 +118,31 @@ keyguard control. The Settings card shows whether you are in this tier.
   component re-engages idempotently from it.
 - After a full lockdown ends naturally, Focus's own launcher icon stays
   hidden for 5 more minutes (the peak-frustration window) and returns
-  automatically — including across a reboot.
+  automatically — including across a reboot. An app block never cuts that
+  window short, and a session started inside it keeps the icon hidden.
+
+### Own-icon hiding across brands (v1.26)
+
+The drawer entry is an `<activity-alias>` (`com.focuslock.app.ui.LauncherAlias`)
+instead of the activity itself, and hiding means disabling that alias:
+
+- disabling the *activity* was what several launchers silently ignored — the
+  package manager does send PACKAGE_CHANGED, but the process stays alive
+  (DONT_KILL_APP) and the launcher keeps serving its cached icon, so the icon
+  sat in the drawer for the whole session;
+- the alias is a component with no running instance behind it, and the write
+  is verified (DISABLED, then DISABLED_USER, then read back);
+- after a successful change the launcher's background process is nudged
+  (`KILL_BACKGROUND_PROCESSES`, normal permission) so MIUI/HyperOS, One UI,
+  ColorOS, EMUI and older Pixel Launcher builds rebuild the drawer at once;
+- the state is re-asserted every 60 s while something must stay hidden (the
+  accessibility heartbeat and the foreground ticker both do it) for OEMs that
+  reset component state when the process is reshuffled;
+- the 5-minute window ends three ways: the exact alarm, its inexact fallback,
+  and the accessibility heartbeat (every 5 s), so a denied exact alarm or an
+  OEM alarm killer cannot keep the icon hidden forever. Settings →
+  Permissions → Diagnostics shows the icon state and the remaining window.
+
 
 ## Brand compatibility
 

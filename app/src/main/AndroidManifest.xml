@@ -13,6 +13,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Prompt to exempt FocusLock from battery optimization so the timer is never killed -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Exact release / icon-restore alarms on Android 12-13 (granted by
+         default there). Android 14+ may deny it; every alarm has a fallback
+         and the shield heartbeat ends the icon window regardless. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Refresh a launcher's stale icon cache after the drawer entry changes
+         (normal permission, no prompt) -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
@@ -41,7 +48,23 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop" />
+
+        <!-- The drawer / home-screen entry. Deliberately an activity-alias:
+             a disabled alias is the only way to remove our own icon in a way
+             launchers actually honour, and it leaves MainActivity usable
+             (notification tap, accessibility settings jump, in-app uninstall
+             gate) while the icon is hidden. SessionManager disables exactly
+             this component for a session and for the 5-minute window after a
+             full lockdown. -->
+        <activity-alias
+            android:name=".ui.LauncherAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -49,7 +72,7 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
 
         <!-- Full-lockdown screen: shows over the keyguard, FLAG_SECURE, no touch response -->
         <activity
