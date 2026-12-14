@@ -57,6 +57,21 @@ class FocusLockApp : Application() {
             }
         }
 
+        /** One-line info entry in the same on-device log (icon state etc.). */
+        fun logInfo(what: String) {
+            try {
+                val app = instance ?: return
+                val file = File(app.filesDir, LOG_FILE)
+                val stamp = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date())
+                file.appendText("=== $stamp  INFO $what\n")
+                if (file.length() > MAX_LOG_BYTES) {
+                    val kept = file.readText().takeLast((MAX_LOG_BYTES / 2).toInt())
+                    file.writeText(kept)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
         /** Tail of the on-device error log for the Diagnostics screen. */
         fun readLog(context: Context): String = try {
             val file = File(context.filesDir, LOG_FILE)

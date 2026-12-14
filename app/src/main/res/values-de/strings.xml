@@ -214,4 +214,7 @@
     <string name="shortcut_phone_lock_long">Volle Sperre jetzt starten</string>
     <string name="uninst_cooldown_fmt">Warte noch %1$d Sekunden — denk einmal nach.</string>
     <string name="uninst_streak_fmt">Du hast bisher %1$s Fokus gehalten. Jetzt zu deinstallieren beendet das hier.</string>
+    <string name="diag_icon_label">Focus-Symbol</string>
+    <string name="diag_icon_hidden">versteckt</string>
+    <string name="diag_icon_visible">sichtbar</string>
 </resources>

@@ -214,4 +214,7 @@
     <string name="shortcut_phone_lock_long">بدء القفل الكامل الآن</string>
     <string name="uninst_cooldown_fmt">انتظر %1$d ثوانٍ أخرى — فكّر مرة أخرى.</string>
     <string name="uninst_streak_fmt">لقد حافظت على التركيز لمدة %1$s حتى الآن. إلغاء التثبيت الآن ينهي ذلك هنا.</string>
+    <string name="diag_icon_label">أيقونة Focus</string>
+    <string name="diag_icon_hidden">مخفية</string>
+    <string name="diag_icon_visible">ظاهرة</string>
 </resources>

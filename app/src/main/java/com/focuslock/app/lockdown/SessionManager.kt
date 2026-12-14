@@ -282,28 +282,76 @@ object SessionManager {
      * alarm keep working; release re-enables the icon when time is up.
      */
     fun hideOwnLauncherIcon(context: Context) {
+        val component = ComponentName(
+            context, com.focuslock.app.ui.MainActivity::class.java
+        )
+        val pm = context.packageManager
         try {
-            context.packageManager.setComponentEnabledSetting(
-                ComponentName(context, com.focuslock.app.ui.MainActivity::class.java),
+            pm.setComponentEnabledSetting(
+                component,
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
             )
         } catch (t: Throwable) {
             FocusLockApp.logError("hideOwnLauncherIcon", t)
         }
+        var state = currentIconState(pm, component)
+        if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+        ) {
+            // Some OEM package managers silently ignore the first call —
+            // retry as DISABLED_USER, then verify again for the log.
+            try {
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+                    PackageManager.DONT_KILL_APP
+                )
+            } catch (t: Throwable) {
+                FocusLockApp.logError("hideOwnLauncherIcon-retry", t)
+            }
+            state = currentIconState(pm, component)
+        }
+        FocusLockApp.logInfo("hideOwnLauncherIcon result=$state")
     }
 
     /** Brings FocusLock's launcher icon back (release / no-session state). */
     fun showOwnLauncherIcon(context: Context) {
+        val component = ComponentName(
+            context, com.focuslock.app.ui.MainActivity::class.java
+        )
+        val pm = context.packageManager
         try {
-            context.packageManager.setComponentEnabledSetting(
-                ComponentName(context, com.focuslock.app.ui.MainActivity::class.java),
+            pm.setComponentEnabledSetting(
+                component,
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP
             )
         } catch (t: Throwable) {
             FocusLockApp.logError("showOwnLauncherIcon", t)
         }
+        FocusLockApp.logInfo(
+            "showOwnLauncherIcon result=${currentIconState(pm, component)}"
+        )
+    }
+
+    /** True when the launcher component is currently disabled (hidden). */
+    fun ownIconHidden(context: Context): Boolean {
+        val state = currentIconState(
+            context.packageManager,
+            ComponentName(context, com.focuslock.app.ui.MainActivity::class.java)
+        )
+        return state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+            state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+    }
+
+    private fun currentIconState(
+        pm: PackageManager,
+        component: ComponentName
+    ): Int = try {
+        pm.getComponentEnabledSetting(component)
+    } catch (_: Exception) {
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
     }
 
     /** Device Owner tier: physically hide blocked apps (icons disappear). */

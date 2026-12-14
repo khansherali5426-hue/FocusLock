@@ -215,4 +215,7 @@
     <string name="shortcut_phone_lock_long">Abhi full lockdown start karo</string>
     <string name="uninst_cooldown_fmt">Aur %1$d second ruko — ek baar soch lo.</string>
     <string name="uninst_streak_fmt">Abhi tak tumne %1$s focus rakha hai. Ab uninstall karne se ye streak yahin khatm ho jayega.</string>
+    <string name="diag_icon_label">Focus launcher icon</string>
+    <string name="diag_icon_hidden">chhupa hua hai</string>
+    <string name="diag_icon_visible">dikh raha hai</string>
 </resources>

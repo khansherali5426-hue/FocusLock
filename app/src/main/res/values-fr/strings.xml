@@ -214,4 +214,7 @@
     <string name="shortcut_phone_lock_long">Démarrer le verrouillage complet maintenant</string>
     <string name="uninst_cooldown_fmt">Attendez encore %1$d secondes — réfléchissez une dernière fois.</string>
     <string name="uninst_streak_fmt">Vous avez tenu la concentration pendant %1$s. Désinstaller maintenant y met fin.</string>
+    <string name="diag_icon_label">Icône de Focus</string>
+    <string name="diag_icon_hidden">masquée</string>
+    <string name="diag_icon_visible">visible</string>
 </resources>

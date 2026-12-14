@@ -681,6 +681,13 @@ private fun PermissionsPage(onBack: () -> Unit) {
                 )
             else stringResource(R.string.diag_none_yet)
         )
+        DiagnosticRow(
+            stringResource(R.string.diag_icon_label),
+            stringResource(
+                if (SessionManager.ownIconHidden(context)) R.string.diag_icon_hidden
+                else R.string.diag_icon_visible
+            )
+        )
 
         if (!shieldOk || !shieldAlive) {
             Spacer(Modifier.height(4.dp))

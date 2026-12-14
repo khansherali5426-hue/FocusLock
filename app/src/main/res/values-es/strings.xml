@@ -214,4 +214,7 @@
     <string name="shortcut_phone_lock_long">Iniciar bloqueo total ahora</string>
     <string name="uninst_cooldown_fmt">Espera %1$d segundos más: piénsalo una vez más.</string>
     <string name="uninst_streak_fmt">Has mantenido el enfoque durante %1$s. Desinstalar ahora lo termina aquí.</string>
+    <string name="diag_icon_label">Icono de Focus</string>
+    <string name="diag_icon_hidden">oculto</string>
+    <string name="diag_icon_visible">visible</string>
 </resources>

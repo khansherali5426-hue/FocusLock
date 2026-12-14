@@ -227,4 +227,7 @@
     <string name="shortcut_phone_lock_long">Start full lockdown now</string>
     <string name="uninst_cooldown_fmt">Wait %1$d more seconds — think once more.</string>
     <string name="uninst_streak_fmt">You have held focus for %1$s so far. Uninstalling now ends it here.</string>
+    <string name="diag_icon_label">Focus launcher icon</string>
+    <string name="diag_icon_hidden">hidden</string>
+    <string name="diag_icon_visible">visible</string>
 </resources>
