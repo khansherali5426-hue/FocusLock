@@ -217,4 +217,7 @@
     <string name="diag_icon_label">Focus-Symbol</string>
     <string name="diag_icon_hidden">versteckt</string>
     <string name="diag_icon_visible">sichtbar</string>
+    <string name="perm_autostart_title">Autostart / Hintergrund erlauben</string>
+    <string name="perm_autostart_note">Erlaube auf Xiaomi-, Oppo- und Vivo-Handys auch Autostart + Hintergrundaktivität, damit Timer überleben. Samsung-Sideload: App-Info → ⋮ → Eingeschränkte Einstellungen erlauben (für Shield + Benachrichtigungen).</string>
+    <string name="perm_exact_title">Genauer Auslösezeitpunkt</string>
 </resources>

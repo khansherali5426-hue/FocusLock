@@ -217,4 +217,7 @@
     <string name="diag_icon_label">أيقونة Focus</string>
     <string name="diag_icon_hidden">مخفية</string>
     <string name="diag_icon_visible">ظاهرة</string>
+    <string name="perm_autostart_title">التشغيل التلقائي / الخلفية</string>
+    <string name="perm_autostart_note">على هواتف Xiaomi وOppo وVivo، اسمح أيضًا بالتشغيل التلقائي + نشاط الخلفية حتى تبقى المؤقّتات. على Samsung (تثبيت جانبي): معلومات التطبيق → ⋮ → السماح بالإعدادات المقيدة (لـ Shield والإشعارات).</string>
+    <string name="perm_exact_title">توقيت دقيق للإفراج</string>
 </resources>

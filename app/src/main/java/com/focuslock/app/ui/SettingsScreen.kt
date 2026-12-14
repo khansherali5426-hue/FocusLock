@@ -2,6 +2,7 @@ package com.focuslock.app.ui
 
 import android.Manifest
 import android.app.admin.DevicePolicyManager
+import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -636,6 +637,45 @@ private fun PermissionsPage(onBack: () -> Unit) {
         }
         PermissionRow(stringResource(R.string.perm_battery), batteryOk, stringResource(R.string.action_allow)) {
             requestBatteryExemption(context)
+        }
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exactOk = alarmManager.canScheduleExactAlarms()
+        PermissionRow(
+            stringResource(R.string.perm_exact_title), exactOk,
+            stringResource(R.string.action_open)
+        ) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            } catch (_: Exception) {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.perm_autostart_title),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    stringResource(R.string.perm_autostart_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = { openAutostartSettings(context) }) {
+                Text(stringResource(R.string.action_open))
+            }
         }
 
         HorizontalDivider(Modifier.padding(vertical = 6.dp))
@@ -1565,6 +1605,81 @@ private fun readContact(context: Context, contactUri: Uri): WhitelistEntry? {
         number?.let { WhitelistEntry(name = name, number = it) }
     } catch (_: Exception) {
         null
+    }
+}
+
+/**
+ * Opens the OEM autostart/background manager for this brand. Every
+ * brand-specific attempt is optional: failures fall through to the next
+ * candidate and finally to plain App info, so this works (best effort)
+ * on any phone — Xiaomi/Redmi/POCO, OPPO/Realme/OnePlus, Vivo/iQOO,
+ * Samsung, and stock Android alike.
+ */
+private fun openAutostartSettings(context: Context) {
+    val manufacturer = Build.MANUFACTURER.lowercase()
+    val candidates = mutableListOf<Intent>()
+    when {
+        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") ||
+            manufacturer.contains("poco") -> {
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            }
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.SecurityCenterActivity"
+                )
+            }
+        }
+        manufacturer.contains("oppo") || manufacturer.contains("realme") ||
+            manufacturer.contains("oneplus") -> {
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+                )
+            }
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.oplus.safecenter",
+                    "com.oplus.safecenter.permission.PermissionManagerActivity"
+                )
+            }
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.PermissionManagerActivity"
+                )
+            }
+        }
+        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> {
+            candidates += Intent().apply {
+                component = ComponentName(
+                    "com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
+                )
+            }
+        }
+        manufacturer.contains("samsung") -> {
+            candidates += Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            candidates += Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        }
+    }
+    candidates += Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.parse("package:${context.packageName}")
+    )
+    for (intent in candidates) {
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            return
+        } catch (_: Exception) {
+            // Brand screen missing/renamed on this build: try the next one.
+        }
     }
 }
 

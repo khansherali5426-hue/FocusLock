@@ -217,4 +217,7 @@
     <string name="diag_icon_label">Icône de Focus</string>
     <string name="diag_icon_hidden">masquée</string>
     <string name="diag_icon_visible">visible</string>
+    <string name="perm_autostart_title">Démarrage auto / arrière-plan</string>
+    <string name="perm_autostart_note">Sur les téléphones Xiaomi, Oppo et Vivo, autorisez aussi le Démarrage auto + l’activité en arrière-plan pour que les minuteurs survivent. Sur Samsung (installation externe) : Infos de l\'app → ⋮ → Autoriser les réglages restreints (pour Shield + notifications).</string>
+    <string name="perm_exact_title">Heure exacte de libération</string>
 </resources>

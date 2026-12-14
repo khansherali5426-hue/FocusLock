@@ -217,4 +217,7 @@
     <string name="diag_icon_label">Icono de Focus</string>
     <string name="diag_icon_hidden">oculto</string>
     <string name="diag_icon_visible">visible</string>
+    <string name="perm_autostart_title">Inicio automático / en segundo plano</string>
+    <string name="perm_autostart_note">En móviles Xiaomi, Oppo y Vivo, permite también Inicio automático + actividad en segundo plano para que los temporizadores sobrevivan. En Samsung (instalación externa): Info de la app → ⋮ → Permitir ajustes restringidos (para Shield y notificaciones).</string>
+    <string name="perm_exact_title">Hora exacta de liberación</string>
 </resources>
