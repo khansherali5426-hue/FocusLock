@@ -35,6 +35,7 @@ accounts.
 
 ```bash
 ./gradlew assembleDebug        # APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # minified, resource-shrunk (~2.4 MB), installable
 ```
 
 minSdk 31 (Android 12), targetSdk 36, Kotlin + Jetpack Compose (Material 3).
@@ -118,10 +119,11 @@ keyguard control. The Settings card shows whether you are in this tier.
   component re-engages idempotently from it.
 - After a full lockdown ends naturally, Focus's own launcher icon stays
   hidden for 5 more minutes (the peak-frustration window) and returns
-  automatically — including across a reboot. An app block never cuts that
-  window short, and a session started inside it keeps the icon hidden.
+  automatically — including across a reboot. An app block restores the icon
+  the moment its timer ends, so tapping it launches the app instead of
+  landing on the App info page.
 
-### Own-icon hiding across brands (v1.26)
+### Own-icon hiding across brands (v1.27)
 
 The drawer entry is an `<activity-alias>` (`com.focuslock.app.ui.LauncherAlias`)
 instead of the activity itself, and hiding means disabling that alias:
@@ -131,17 +133,42 @@ instead of the activity itself, and hiding means disabling that alias:
   (DONT_KILL_APP) and the launcher keeps serving its cached icon, so the icon
   sat in the drawer for the whole session;
 - the alias is a component with no running instance behind it, and the write
-  is verified (DISABLED, then DISABLED_USER, then read back);
-- after a successful change the launcher's background process is nudged
+  is verified (DISABLED, then DISABLED_USER, then read back); on a package
+  manager that refuses an alias, hiding falls back to the activity itself;
+- the *resolved* launcher list (`queryIntentActivities`) is the source of
+  truth, not the component state we wrote, so the app never believes it is
+  hidden when the launcher still sees an entry;
+- after a real change the launcher's background process is nudged
   (`KILL_BACKGROUND_PROCESSES`, normal permission) so MIUI/HyperOS, One UI,
-  ColorOS, EMUI and older Pixel Launcher builds rebuild the drawer at once;
-- the state is re-asserted every 60 s while something must stay hidden (the
-  accessibility heartbeat and the foreground ticker both do it) for OEMs that
-  reset component state when the process is reshuffled;
-- the 5-minute window ends three ways: the exact alarm, its inexact fallback,
-  and the accessibility heartbeat (every 5 s), so a denied exact alarm or an
-  OEM alarm killer cannot keep the icon hidden forever. Settings →
-  Permissions → Diagnostics shows the icon state and the remaining window.
+  ColorOS/realme UI, OxygenOS, Funtouch and Pixel Launcher rebuild the drawer
+  at once — every brand's current HOME app is enumerated, none is hard-coded;
+- pinned home-screen shortcuts are disabled through `ShortcutManager` (the one
+  home icon an app is allowed to touch itself) and re-enabled on release;
+- the state converges within 5 s while something must stay hidden, and is
+  force-written once a minute (accessibility heartbeat + foreground ticker),
+  for OEMs that reset component state when the process is reshuffled;
+- release re-enables *both* components and re-nudges the launcher even when
+  the state already looks right — a stale workspace icon pointing at a dead
+  component is what opened App info instead of the app after a timer;
+- the 5-minute window ends four ways: the exact alarm, its inexact fallback,
+  the accessibility heartbeat (every 5 s) and the service ticker, so a denied
+  exact alarm or an OEM alarm killer cannot keep the icon hidden forever.
+  Settings → Permissions → Diagnostics shows the icon state, the remaining
+  window, and a "hide for 4 s" test button to check any brand's launcher.
+
+### APK size (v1.27)
+
+The debug build is large by design (Compose tooling, no shrinking). The
+shipping variant is R8-minified with resource shrinking:
+
+```bash
+./gradlew assembleRelease   # APK: app/build/outputs/apk/release/app-release.apk
+```
+
+| Variant | Size |
+|---|---|
+| `debug` | ~30 MB |
+| `release` (R8 + shrink) | **~2.4 MB** |
 
 
 ## Brand compatibility
@@ -158,9 +185,11 @@ where brands differ are handled per-brand with safe fallbacks:
   "Allow restricted settings" (noted in-app) before Accessibility /
   notification access can be granted.
 - **Launcher icon cache** (some launchers keep showing a disabled app's
-  icon until restart): the app verifies the real system state and
-  Settings → Permissions → Diagnostics shows it ("hidden" = system-level
-  hide is active even if a cached icon is still drawn).
+  icon until restart): the app hides an `<activity-alias>` instead of the
+  activity, verifies the resolved launcher list, and restarts the current
+  HOME app's background process so the drawer rebuilds. Settings →
+  Permissions → Diagnostics shows the real state plus a 4-second hide test,
+  so the behavior can be checked on any brand without starting a lock.
 - **Exact alarms / battery killers**: exact-timing row + battery
   exemption guidance; every timer is triple-backed (exact alarm,
   foreground-service ticker, boot re-engagement).

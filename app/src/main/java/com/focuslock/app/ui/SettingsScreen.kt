@@ -739,6 +739,11 @@ private fun PermissionsPage(onBack: () -> Unit) {
                 stringResource(R.string.diag_icon_window_off)
             }
         )
+        // On-demand proof: hides the drawer entry for 4 s and puts it back, so
+        // a brand's launcher behaviour can be checked without starting a lock.
+        TextButton(onClick = { SessionManager.testIconHide(context) }) {
+            Text(stringResource(R.string.diag_icon_test))
+        }
 
         if (!shieldOk || !shieldAlive) {
             Spacer(Modifier.height(4.dp))

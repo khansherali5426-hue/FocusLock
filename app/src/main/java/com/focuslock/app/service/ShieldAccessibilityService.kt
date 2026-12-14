@@ -95,9 +95,13 @@ class ShieldAccessibilityService : AccessibilityService() {
                     Store.markShieldSeen()
                     try {
                         SessionManager.checkPostLockWindow(applicationContext)
-                        if (ticks % 12 == 0) {
-                            SessionManager.reassertIcon(applicationContext, force = true)
-                        }
+                        // Converge the own-icon state within 5 s in both
+                        // directions (session started or ended, OEM reset of
+                        // component state) and force a rewrite once a minute
+                        // for launchers that cache their drawer entries.
+                        SessionManager.reassertIcon(
+                            applicationContext, force = ticks % 12 == 0
+                        )
                     } catch (t: Throwable) {
                         com.focuslock.app.FocusLockApp.logError("heartbeat-icon", t)
                     }

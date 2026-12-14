@@ -57,45 +57,27 @@ class IconRulesTest {
     fun `full lockdown opens a fresh five minute window`() {
         assertEquals(
             t0 + fiveMin,
-            IconRules.windowEndOnRelease(Mode.FULL, "ticker", nowWall = t0, runningWindowUntil = 0L)
+            IconRules.windowEndOnRelease(Mode.FULL, "ticker", nowWall = t0)
         )
     }
 
     @Test
-    fun `full lockdown re-opens the window even if one was running`() {
-        assertEquals(
-            t0 + fiveMin,
-            IconRules.windowEndOnRelease(
-                Mode.FULL, "alarm", nowWall = t0, runningWindowUntil = t0 + 60_000L
-            )
-        )
-    }
-
-    @Test
-    fun `app block keeps a running window instead of cutting it short`() {
-        assertEquals(
-            t0 + 120_000L,
-            IconRules.windowEndOnRelease(
-                Mode.APPBLOCK, "ticker", nowWall = t0, runningWindowUntil = t0 + 120_000L
-            )
-        )
-    }
-
-    @Test
-    fun `app block without a running window shows the icon`() {
+    fun `app block ends with a visible, openable app`() {
+        // Field report: after an app block the icon must come back at once —
+        // a disabled entry is what sent taps to the App info page.
         assertEquals(
             0L,
-            IconRules.windowEndOnRelease(Mode.APPBLOCK, "ticker", nowWall = t0, runningWindowUntil = 0L)
+            IconRules.windowEndOnRelease(Mode.APPBLOCK, "ticker", nowWall = t0)
         )
     }
 
     @Test
-    fun `app block does not revive an expired window`() {
+    fun `app block does not inherit a phone lock window`() {
+        // An earlier full lockdown window may still be running; an app block
+        // that ends must not keep the entry disabled because of it.
         assertEquals(
             0L,
-            IconRules.windowEndOnRelease(
-                Mode.APPBLOCK, "expired", nowWall = t0, runningWindowUntil = t0 - 1L
-            )
+            IconRules.windowEndOnRelease(Mode.APPBLOCK, "alarm", nowWall = t0)
         )
     }
 
@@ -103,11 +85,11 @@ class IconRulesTest {
     fun `manual exits hide nothing`() {
         assertEquals(
             0L,
-            IconRules.windowEndOnRelease(Mode.FULL, IconRules.REASON_UNINSTALL, t0, t0 + fiveMin)
+            IconRules.windowEndOnRelease(Mode.FULL, IconRules.REASON_UNINSTALL, t0)
         )
         assertEquals(
             0L,
-            IconRules.windowEndOnRelease(Mode.FULL, IconRules.REASON_VOICE_RESCUE, t0, t0 + fiveMin)
+            IconRules.windowEndOnRelease(Mode.FULL, IconRules.REASON_VOICE_RESCUE, t0)
         )
     }
 

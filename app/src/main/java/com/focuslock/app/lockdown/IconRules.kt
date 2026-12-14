@@ -28,24 +28,21 @@ internal object IconRules {
     /**
      * Timestamp the post-lock window should end at when a session is released.
      *
-     * - a FULL lockdown opens a fresh 5-minute window (impulse peak: the
-     *   moment the user would uninstall);
-     * - an app block never opens one, but it must not cut short a window that
-     *   is still running (start a 2-minute block right after a phone lock and
-     *   the remaining minutes stay hidden);
-     * - manual exits (the in-app uninstall gate) hide nothing.
+     * Only a FULL lockdown opens the 5-minute window (impulse peak: the moment
+     * a user would uninstall). An app block ends in a normal, openable app —
+     * its icon is restored immediately, even if a window from an earlier phone
+     * lock was still running, because "timer over, app should just open" is
+     * what users expect. Manual exits hide nothing.
      *
      * Returns 0 when the icon should be visible right away.
      */
     fun windowEndOnRelease(
         mode: Mode,
         reason: String,
-        nowWall: Long,
-        runningWindowUntil: Long
+        nowWall: Long
     ): Long {
         if (reason == REASON_UNINSTALL || reason == REASON_VOICE_RESCUE) return 0L
-        if (mode == Mode.FULL) return nowWall + POST_LOCK_HIDE_MS
-        return if (runningWindowUntil > nowWall) runningWindowUntil else 0L
+        return if (mode == Mode.FULL) nowWall + POST_LOCK_HIDE_MS else 0L
     }
 
     enum class WindowAction {
