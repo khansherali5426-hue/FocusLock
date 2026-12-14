@@ -142,6 +142,30 @@ Physically verified on Xiaomi; other brands use the fallback paths
 above, and the in-app Diagnostics + error log exist so any
 brand-specific failure is diagnosable from a screenshot.
 
+## Continue on another device
+
+This repo is the shared workspace — any phone/computer with GitHub
+access can pick up the work:
+
+```bash
+git clone https://github.com/kingkhan115/FocusLock.git
+cd FocusLock
+```
+
+Build needs JDK 17 + Android SDK Platform 37 (see `app/build.gradle.kts`:
+compileSdk 37, AGP 9.5.1, Gradle wrapper included):
+
+```bash
+./gradlew assembleDebug
+```
+
+Or skip local SDK entirely: on GitHub open the repo → **Code → Codespaces
+→ Create codespace** — a full VS Code + JDK environment in the browser,
+works from a phone.
+
+After changes: `git add -A && git commit -m "..." && git push` — the
+other device syncs with a plain `git pull`.
+
 ## Project layout
 
 ```
