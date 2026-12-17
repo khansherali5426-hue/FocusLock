@@ -55,11 +55,11 @@ import com.focuslock.app.ui.theme.FocusColors
 @Composable
 fun TimerPresetsRow(selectedMs: Long, onSelect: (Long) -> Unit, onCustom: () -> Unit) {
     val presets = listOf(
+        "1m" to 60_000L,
+        "5m" to 5L * 60_000L,
         "15m" to 15L * 60_000L,
         "30m" to 30L * 60_000L,
-        "1h" to 60L * 60_000L,
-        "2h" to 120L * 60_000L,
-        "4h" to 240L * 60_000L
+        "1h" to 60L * 60_000L
     )
     val customSelected = presets.none { it.second == selectedMs }
     FlowRow(
@@ -186,11 +186,11 @@ fun CustomTimerDialog(onDone: (Long) -> Unit, onDismiss: () -> Unit) {
         }
         // Quick duration chips (language-neutral numeric labels)
         val quick = listOf(
+            "1m" to 60_000L,
+            "5m" to 5L * 60_000L,
             "15m" to 15L * 60_000L,
             "30m" to 30L * 60_000L,
-            "1h" to 60L * 60_000L,
-            "2h" to 120L * 60_000L,
-            "4h" to 240L * 60_000L
+            "1h" to 60L * 60_000L
         )
         QuickChipRow(
             options = quick,
