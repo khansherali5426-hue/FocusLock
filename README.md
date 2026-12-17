@@ -148,7 +148,13 @@ keyguard control. The Settings card shows whether you are in this tier.
   (`setExactAndAllowWhileIdle`), with an inexact-alarm fallback; the
   foreground service ticker double-checks the clock every second.
 - Reboot mid-session: `BootReceiver` re-arms the alarm for the original end
-  time and re-engages the lockdown with only the remaining time left.
+  time and re-engages the lockdown with only the remaining time left. A
+  reboot does **not** end the lock — the session continues until its
+  original end time, so a frustrated user cannot escape by restarting the
+  phone.
+- After a reboot, the Accessibility service must be re-enabled manually
+  (Settings → Accessibility) for full lockdown touch protection and call
+  filtering; the lock screen itself still blocks taps even without it.
 - Clock tampering: while the device has not rebooted, remaining time is
   computed from `elapsedRealtime()` (monotonic), so moving the system clock
   forward cannot end a session early; after a reboot the wall-clock end time
