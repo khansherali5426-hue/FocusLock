@@ -51,15 +51,26 @@
             android:launchMode="singleTop" />
 
         <!-- The drawer / home-screen entry. Deliberately an activity-alias:
-             a disabled alias is the only way to remove our own icon in a way
-             launchers actually honour, and it leaves MainActivity usable
-             (notification tap, accessibility settings jump, in-app uninstall
-             gate) while the icon is hidden. SessionManager disables exactly
-             this component for a session and for the 5-minute window after a
-             full lockdown. -->
+             a disabled alias removes our own icon, and it leaves MainActivity
+             usable (notification tap, accessibility settings jump, in-app
+             uninstall gate) while the icon is hidden.
+
+             enabled="false" in the manifest is REQUIRED on Android 10+: the
+             system (LauncherAppsService) synthesises a "hidden app" entry
+             pointing at App info whenever an app has no *runtime-enabled*
+             launcher component but still has a manifest-default-enabled
+             MAIN/LAUNCHER component and requests permissions. That synthetic
+             entry shows FocusLock's own icon in the drawer / on the home
+             screen for the whole session (and taps opened App info). Declaring
+             the alias disabled by default makes
+             hasDefaultEnableLauncherActivity() return false, so no synthetic
+             entry is ever injected. "Visible" is therefore an explicit
+             COMPONENT_ENABLED_STATE_ENABLED written at runtime by
+             SessionManager.showOwnLauncherIcon(); "hidden" is the default /
+             DISABLED state. -->
         <activity-alias
             android:name=".ui.LauncherAlias"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
@@ -166,6 +177,19 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- App updates cancel alarms/jobs and can inherit a component state
+             from the old manifest (where the alias was default-enabled).
+             Re-assert the icon and re-arm timers as soon as the update lands,
+             so the drawer entry is back even if the user never reopens the
+             app after installing. -->
+        <receiver
+            android:name=".receiver.PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

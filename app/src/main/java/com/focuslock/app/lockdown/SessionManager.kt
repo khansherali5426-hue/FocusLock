@@ -42,27 +42,25 @@ object SessionManager {
     private const val MIN_WHITELIST = 1
 
     /**
-     * The drawer entry as of v1.26 (see AndroidManifest): the MAIN/LAUNCHER
-     * filter lives on an `<activity-alias>`, not on MainActivity itself.
+     * The drawer entry: the MAIN/LAUNCHER filter lives on an `<activity-alias>`
+     * declared `android:enabled="false"` in the manifest, not on MainActivity.
      *
-     * Disabling the *activity* (the old behaviour) is exactly what several
-     * launchers refuse to notice: the package manager does emit
-     * PACKAGE_CHANGED, but the app process is still alive (DONT_KILL_APP) and
-     * the launcher keeps serving its cached icon, so the icon just sits in the
-     * drawer for the whole session. A disabled alias is a cheap component
-     * change with no running component behind it, and it stays off even when
-     * the process dies; every launcher we know of drops the icon for it.
-     * It also leaves MainActivity usable for the notification tap, the
-     * accessibility "settings" jump and the in-app uninstall gate.
+     * Why the manifest default must be disabled: since Android 10 LauncherApps
+     * synthesises a "hidden app" entry (pointing at App info, drawn with the
+     * app's own icon) whenever a package has no runtime-enabled launcher
+     * component BUT still declares a manifest-enabled MAIN/LAUNCHER component
+     * and requests any permission (LauncherAppsService.shouldShowSyntheticActivity
+     * -> hasDefaultEnableLauncherActivity reads ActivityInfo.enabled, which is
+     * the manifest default, not setComponentEnabledSetting's runtime state).
+     * With the old `enabled="true"` declaration, disabling the alias therefore
+     * left a synthetic FocusLock icon in the drawer for the entire session
+     * (and tapping it opened App info). Declaring it disabled by default makes
+     * the synthetic entry impossible, so runtime ENABLED/DISABLED cleanly shows
+     * and hides the real icon on every brand. Keep MainActivity filter-less and
+     * always enabled so notification taps, the accessibility jump and the
+     * in-app uninstall gate keep working while the icon is hidden.
      */
     private const val LAUNCHER_ALIAS = "com.focuslock.app.ui.LauncherAlias"
-
-    /**
-     * Persisted flag: the alias could not be disabled on this device, so the
-     * activity itself carries the hidden state. Prevents the upgrade unstick
-     * from re-enabling it on every heartbeat (component flip-flop).
-     */
-    private const val PREF_MAIN_FALLBACK = "icon_main_fallback"
 
     val requiredWhitelistSize: Int get() = MIN_WHITELIST
 
@@ -503,38 +501,25 @@ object SessionManager {
         val pm = context.packageManager
         val alias = aliasComponent(context)
         val main = mainComponent(context)
-        val prefs = context.getSharedPreferences(Store.PREFS, Context.MODE_PRIVATE)
-        // Set only on a package manager that refused to disable the alias and
-        // made us disable the activity instead. Without this flag the upgrade
-        // unstick below would re-enable the activity on every heartbeat and
-        // fight the fallback, flipping component state every few seconds.
-        val mainIsFallback = prefs.getBoolean(PREF_MAIN_FALLBACK, false)
-        // Upgrade path: installs <= v1.25 hid the activity itself. Leave it
-        // enabled from now on so notification taps, the accessibility jump and
-        // the in-app uninstall gate keep working while the icon is hidden.
-        if (!mainIsFallback && isHiddenState(componentState(pm, main))) {
+        // MainActivity lost the launcher filter in v1.26 and must stay usable
+        // for notification taps, the accessibility jump and the uninstall gate.
+        // Installs <= v1.25 (or the old fallback path) could have left it
+        // disabled; repair that on every pass.
+        if (isHiddenState(componentState(pm, main))) {
             setComponentState(pm, main, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-            FocusLockApp.logInfo("hideIcon: re-enabled MainActivity (upgrade unstick)")
+            FocusLockApp.logInfo("hideIcon: re-enabled MainActivity (legacy state)")
         }
-        // What the package manager actually offers is the only reliable signal
-        // on every brand (component state is written by us, the launcher reads
-        // the resolved list).
-        val wasHidden = !launcherEntryResolvable(context)
-        if (force || !wasHidden) {
-            var applied = applyHidden(pm, alias)
-            if (!applied) {
-                // Fallback for package managers that refuse to disable an
-                // alias: disabling the activity removes the entry too.
-                applied = applyHidden(pm, main)
-                if (applied) {
-                    prefs.edit().putBoolean(PREF_MAIN_FALLBACK, true).apply()
-                }
-                FocusLockApp.logInfo("hideIcon: alias refused, activity fallback=$applied")
-            }
+        // The alias is manifest-default-disabled, so it is only visible when
+        // the runtime state is explicitly ENABLED (verified by what the
+        // package manager resolves, which is what the launcher reads).
+        val alreadyHidden =
+            isHiddenState(componentState(pm, alias)) && !launcherEntryResolvable(context)
+        if (force || !alreadyHidden) {
+            val applied = applyHidden(pm, alias)
             // Refresh the launcher only when this pass actually changed what
             // it was showing. The periodic re-assert must never become a
             // launcher restart loop.
-            if (applied && !wasHidden) nudgeLaunchers(context)
+            if (applied && !alreadyHidden) nudgeLaunchers(context)
         }
         // Pinned home-screen shortcuts are the one home icon an app may remove
         // itself; dragged workspace icons belong to the launcher.
@@ -551,9 +536,11 @@ object SessionManager {
      * component ended up disabled.
      */
     private fun applyHidden(pm: PackageManager, component: ComponentName): Boolean {
-        setComponentState(
-            pm, component, PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        )
+        // Always write once (even when the setting already reads disabled):
+        // callers only reach here for a real transition or an explicit force
+        // re-assert, and the resulting component-change broadcast is what
+        // makes a launcher with a stale drawer entry rebuild it.
+        setComponentState(pm, component, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
         var state = componentState(pm, component)
         if (!isHiddenState(state)) {
             // Some OEM package managers silently ignore the plain DISABLED
@@ -591,26 +578,29 @@ object SessionManager {
         val alias = aliasComponent(context)
         val main = mainComponent(context)
         var changed = false
-        // Unconditional and independent of manifest lookups: after a session
-        // the entry MUST resolve again, or the launcher keeps opening the app
-        // info page for a dead component. Both components are written.
-        listOf(alias, main).forEach { component ->
-            if (isHiddenState(componentState(pm, component))) {
-                setComponentState(
-                    pm, component, PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                )
-                if (isHiddenState(componentState(pm, component))) {
-                    // Second write for OEM package managers that coalesce the
-                    // first one (same retry pattern as hiding).
-                    setComponentState(
-                        pm, component, PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                    )
-                }
-                changed = true
+        // MainActivity must never stay disabled (legacy builds / fallback).
+        if (isHiddenState(componentState(pm, main))) {
+            setComponentState(pm, main, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            if (isHiddenState(componentState(pm, main))) {
+                setComponentState(pm, main, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
             }
+            changed = true
         }
-        context.getSharedPreferences(Store.PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(PREF_MAIN_FALLBACK, false).apply()
+        // The alias is declared android:enabled="false" in the manifest to
+        // block Android 10+'s synthetic hidden-app entry, so DEFAULT now means
+        // hidden too. Visible requires an EXPLICIT runtime ENABLED write — on
+        // a fresh install / after an update the state may still be DEFAULT.
+        if (componentState(pm, alias) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            setComponentState(pm, alias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            if (componentState(pm, alias) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                // Second write for OEM package managers that coalesce the
+                // first one (same retry pattern as hiding).
+                setComponentState(
+                    pm, alias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                )
+            }
+            changed = true
+        }
         setPinnedShortcutsEnabled(context, true)
         // A timer ending is exactly when a launcher's stale workspace icon
         // sends the tap to App info, so that path asks for a refresh even when
@@ -620,10 +610,9 @@ object SessionManager {
             // rebuild its entry, otherwise tapping the old home-screen icon
             // still lands on App info.
             lastIconHiddenLogged = null
-            requestShortcutRemoval(context, alias)
             nudgeLaunchers(context, force = true)
             FocusLockApp.logInfo(
-                "showIcon: enabled resolvable=${launcherEntryResolvable(context)}"
+                "showIcon: state=${componentState(pm, alias)} resolvable=${launcherEntryResolvable(context)}"
             )
         }
     }
@@ -642,12 +631,15 @@ object SessionManager {
         true
     }
 
-    /** True when the launcher entry is off (by state or by resolved list). */
+    /**
+     * True when the launcher entry is off. The alias is manifest-default-
+     * disabled, so only an explicit ENABLED state produces a drawer entry;
+     * `launcherEntryResolvable` is the final check because that is what the
+     * launcher actually reads.
+     */
     fun ownIconHidden(context: Context): Boolean {
-        val pm = context.packageManager
-        if (isHiddenState(componentState(pm, aliasComponent(context)))) return true
-        // A stale state from <= v1.25 must never leave the app unreachable.
-        if (isHiddenState(componentState(pm, mainComponent(context)))) return true
+        val state = componentState(context.packageManager, aliasComponent(context))
+        if (state != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return true
         return !launcherEntryResolvable(context)
     }
 

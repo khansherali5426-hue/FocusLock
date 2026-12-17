@@ -24,10 +24,12 @@ accounts.
 - **Polling watchdog + cover screen**: a blocked app that reaches the
   foreground (icon tap, recents, split-screen, deep link) is covered and
   bounced home within ~200 ms.
-- **Own-icon hiding**: FocusLock's own drawer entry disappears during a
-  session (disabled `<activity-alias>` + launcher cache nudge, verified on
-  every write) and comes back on release — plus a 5-minute hide window after
-  a full lockdown.
+- **Own-icon hiding**: FocusLock's own drawer entry really disappears during a
+  session and for the 5-minute window after a full lockdown — the launcher
+  alias is declared `android:enabled="false"` in the manifest, which disables
+  Android 10+'s synthetic "hidden app → App info" entry; visible = explicit
+  runtime `ENABLED`, hidden = default/`DISABLED`. Verified against the
+  resolved launcher list on every write.
 - Reboot-safe, clock-tamper-resistant timers (exact alarm + monotonic clock).
 - On-device error log + diagnostics (Settings → Permissions) — no logcat needed.
 
@@ -69,10 +71,12 @@ FocusLock therefore hides apps the real ways it can:
   (accessibility service), from any launch route — icon, search, recent, link;
 - FocusLock itself does the same to itself during an app block;
 - FocusLock's own launcher icon is genuinely removed during a session
-  (its `<activity-alias>` drawer entry is disabled, not the activity, so the
-  app stays reachable through the notification, the accessibility jump and
-  the in-app uninstall gate; the launcher's icon cache is nudged so the
-  drawer drops it immediately). Re-enabled when the timer ends;
+  (its `<activity-alias>` drawer entry is runtime-disabled, and the alias is
+  manifest-default-disabled so Android 10+ does **not** inject its synthetic
+  "hidden app" icon; the activity itself stays enabled so the notification,
+  the accessibility jump and the in-app uninstall gate keep working; the
+  launcher's icon cache is nudged so the drawer drops it immediately).
+  Re-enabled explicitly when the timer ends;
 - notifications from blocked apps are cancelled on arrival;
 - Back / Home / Recents keys are swallowed during a full lockdown.
 
@@ -124,33 +128,49 @@ keyguard control. The Settings card shows whether you are in this tier.
   na ho), phir khud wapas aa jata hai. Window reboot ke paar bhi chalti hai aur
   teen independent triggers se khatam hoti hai.
 
-### Own-icon hiding across brands (v1.28)
+### Own-icon hiding across brands (v1.29)
 
-The drawer entry is an `<activity-alias>` (`com.focuslock.app.ui.LauncherAlias`)
-instead of the activity itself, and hiding means disabling that alias:
+**Why v1.28 failed on modern Android (root cause).** Since Android 10,
+`LauncherAppsService.getLauncherActivities()` injects a **synthetic hidden-app
+entry** whenever a package has no runtime-enabled `MAIN/LAUNCHER` component but
+still declares a manifest-default-enabled one and requests any permission. The
+entry is drawn with the app's own icon/label and opens App info when tapped
+(`hasDefaultEnableLauncherActivity()` reads `ActivityInfo.enabled`, which comes
+from the manifest's `android:enabled`, **not** from
+`setComponentEnabledSetting()`). v1.28 declared the alias
+`android:enabled="true"`, so runtime-disabling it just swapped the real icon
+for the synthetic one: the FocusLock icon stayed visible for the whole session
+on ColorOS/MIUI/One UI/Pixel and tapping it opened App info.
 
-- disabling the *activity* was what several launchers silently ignored — the
-  package manager does send PACKAGE_CHANGED, but the process stays alive
-  (DONT_KILL_APP) and the launcher keeps serving its cached icon, so the icon
-  sat in the drawer for the whole session;
-- the alias is a component with no running instance behind it, and the write
-  is verified (DISABLED, then DISABLED_USER, then read back); on a package
-  manager that refuses an alias, hiding falls back to the activity itself;
-- the *resolved* launcher list (`queryIntentActivities`) is the source of
-  truth, not the component state we wrote, so the app never believes it is
-  hidden when the launcher still sees an entry;
-- after a real change the launcher's background process is nudged
+**The fix (v1.29).** The alias is now declared `android:enabled="false"` in
+the manifest, so `hasDefaultEnableLauncherActivity()` is false and **no
+synthetic entry is ever generated**. From then on runtime state genuinely
+controls the icon: "visible" is an explicit `COMPONENT_ENABLED_STATE_ENABLED`
+(also when the state is still `DEFAULT`, which now means hidden), "hidden" is
+`DISABLED`/`DISABLED_USER`.
+
+- the `<activity-alias>` (`com.focuslock.app.ui.LauncherAlias`) carries the
+  only `MAIN/LAUNCHER` filter; `MainActivity` is filter-less and always
+  re-enabled, so notification taps, the accessibility jump and the in-app
+  uninstall gate work while the icon is gone (repairs installs ≤ v1.25 that
+  disabled the activity itself);
+- hiding disables the alias and verifies the write (`DISABLED`, then
+  `DISABLED_USER`, then read-back); the *resolved* launcher list
+  (`queryIntentActivities`) is the source of truth, not the state we wrote;
+- after a real change the current HOME app's background process is nudged
   (`KILL_BACKGROUND_PROCESSES`, normal permission) so MIUI/HyperOS, One UI,
   ColorOS/realme UI, OxygenOS, Funtouch and Pixel Launcher rebuild the drawer
-  at once — every brand's current HOME app is enumerated, none is hard-coded;
+  at once — the HOME app is enumerated, none is hard-coded;
 - pinned home-screen shortcuts are disabled through `ShortcutManager` (the one
   home icon an app is allowed to touch itself) and re-enabled on release;
 - the state converges within 5 s while something must stay hidden, and is
-  force-written once a minute (accessibility heartbeat + foreground ticker),
-  for OEMs that reset component state when the process is reshuffled;
-- release re-enables *both* components and re-nudges the launcher even when
-  the state already looks right — a stale workspace icon pointing at a dead
-  component is what opened App info instead of the app after a timer;
+  force-written once a minute (accessibility heartbeat + foreground ticker);
+- release writes explicit `ENABLED` for the alias (plus repairs MainActivity)
+  and re-nudges the launcher even when the state already looks right;
+- `MY_PACKAGE_REPLACED` (`PackageReplacedReceiver`) re-asserts the icon and
+  re-arms the timers right after an app update, because updates cancel
+  alarms/jobs and an old install's `DEFAULT` alias state becomes disabled with
+  the new manifest;
 - the 5-minute window ends via **three independent triggers** — the exact
   alarm, a persisted `JobScheduler` backstop (survives process death and needs
   no exact-alarm permission) and the accessibility heartbeat (every 5 s) — so
@@ -163,6 +183,14 @@ instead of the activity itself, and hiding means disabling that alias:
 - Settings → Permissions → Diagnostics shows the icon state, the remaining
   window, a "hide for 4 s" test button and a **"restore icon now"** escape
   hatch for an OEM that misbehaves.
+
+**Fresh-install note.** Because the manifest declares no default-enabled
+launcher entry (that is exactly what defeats the synthetic icon), a brand-new
+install has no drawer icon until the app process runs once. Start it once via
+Settings → Accessibility (enable FocusLock Shield), the Quick Settings tile,
+or a reboot — the process then writes explicit `ENABLED` and the icon appears.
+Installs updated from v1.28 get this automatically via
+`PackageReplacedReceiver`. From then on show/hide works normally.
 
 ### APK size (v1.27)
 
@@ -193,9 +221,10 @@ where brands differ are handled per-brand with safe fallbacks:
   "Allow restricted settings" (noted in-app) before Accessibility /
   notification access can be granted.
 - **Launcher icon cache** (some launchers keep showing a disabled app's
-  icon until restart): the app hides an `<activity-alias>` instead of the
-  activity, verifies the resolved launcher list, and restarts the current
-  HOME app's background process so the drawer rebuilds. Settings →
+  icon until restart): the app hides a manifest-default-disabled
+  `<activity-alias>` (which also suppresses Android 10+'s synthetic
+  "hidden app" entry), verifies the resolved launcher list, and nudges the
+  current HOME app's background process so the drawer rebuilds. Settings →
   Permissions → Diagnostics shows the real state plus a 4-second hide test,
   so the behavior can be checked on any brand without starting a lock.
 - **Exact alarms / battery killers**: exact-timing row + battery
@@ -241,6 +270,7 @@ app/src/main/java/com/focuslock/app/
   lockdown/    Store (all persisted state), SessionManager (state machine)
   service/     ShieldAccessibilityService, LockdownService (foreground ticker),
                CallScreeningServiceImpl, NotificationListenerImpl
-  receiver/    ReleaseReceiver (exact alarm), BootReceiver
+  receiver/    ReleaseReceiver (exact alarm), BootReceiver,
+               PackageReplacedReceiver (self-heal after app update)
   admin/       FocusLockAdmin (device admin)
 ```
