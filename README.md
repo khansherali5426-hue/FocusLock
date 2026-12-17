@@ -19,8 +19,10 @@ accounts.
 - Two big 3D buttons on the front page: **Phone Lock** (full lockdown) and
   **App Lock** (hide selected apps + FocusLock itself), with preset/custom
   timers (hours/minutes/seconds — any duration up to 7 days).
-- Nebula dark theme; the session countdown lives in the ongoing
-  notification, never as a floating overlay.
+- New **Deep Orbit** design system (v1.30): obsidian navy surfaces,
+  electric cyan/violet accents, glass gradient cards, premium buttons with
+  press animations, gloss and glow; the session countdown lives in the
+  ongoing notification, never as a floating overlay.
 - **Polling watchdog + cover screen**: a blocked app that reaches the
   foreground (icon tap, recents, split-screen, deep link) is covered and
   bounced home within ~200 ms.
@@ -32,6 +34,38 @@ accounts.
   resolved launcher list on every write.
 - Reboot-safe, clock-tamper-resistant timers (exact alarm + monotonic clock).
 - On-device error log + diagnostics (Settings → Permissions) — no logcat needed.
+
+## UI redesign (v1.30)
+
+The whole UI was rebuilt around one centralized design system:
+
+- `ui/theme/FocusTheme.kt` — "Deep Orbit" palette (obsidian navy surfaces,
+  cyan/indigo/violet/magenta accents, crisp ice-white type) and
+  `FocusLockTheme` (dark ColorScheme, custom typography/shapes).
+- `ui/FocusComponents.kt` — shared premium primitives:
+  - `NebulaBackground` (aurora glows + engineering grid + starfield),
+  - `FocusCard` (gradient border, glass gradient, accent glow),
+  - `PremiumButton` / `PremiumPillButton` / `PremiumIconButton`
+    (gradient fills, glossy top, luminous rim, glow, press-scale),
+  - `FocusDialog` (custom dialog with icon header and action row replaces
+    every stock `AlertDialog`),
+  - `FocusTextField` (styled outlined fields),
+  - `TimerHud` (tick-ring HUD with progress arc + auto-scaled digits),
+    `ActiveCountdownHud` (live countdown for a running session),
+  - glyphs (`LockGlyph`, `AppsBlockGlyph`, `GearGlyph`, `BackGlyph`,
+    `ChevronGlyph`, `CheckGlyph`, `ClockGlyph`, `StatusBadge`).
+- Front page: new circular HUD timer (ticks + progress arc), wrapping
+  preset chips (15m/30m/1h/2h/4h/Custom) in a `FlowRow` so every chip stays
+  visible, and two premium orb buttons (Phone Lock / App Lock) with
+  press-squash, pulse glow and active "LOCKED" state.
+- Custom timer dialog: live total preview + quick chips + premium fields.
+- All settings pages (Permissions, Numbers, Apps, Options, History, About,
+  Language) use `FocusCard`, status badges instead of ✅/❌, premium pill
+  actions and the shared dialog.
+- App icon redone: adaptive `ic_launcher_bg` (deep navy + aurora + grid),
+  `ic_launcher_fg` (hex core + neon padlock + orbital arcs), matching
+  `ic_launcher_mono`, new `ic_focus` for the QS tile, and a new
+  `ic_brand_mark` used in-app.
 
 ## Build
 
